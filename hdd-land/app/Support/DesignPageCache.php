@@ -62,6 +62,7 @@ class DesignPageCache
             base_path('plugins/Studio/resources/views/layout.blade.php'),
             base_path('plugins/Studio/resources/views/chat.blade.php'),
             base_path('plugins/Studio/resources/views/computer-accounting.blade.php'),
+            base_path('app/Support/StudioPriceList.php'),
         ];
         $stamp = 0;
         foreach ($files as $file) {

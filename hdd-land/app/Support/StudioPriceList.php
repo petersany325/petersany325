@@ -46,18 +46,18 @@ class StudioPriceList
     public static function addons(): array
     {
         return [
-            self::row('addon-sms', 'افزونه پیامک', 1, 'addon', '/computer-accounting#prices'),
-            self::row('addon-pos', 'افزونه صندوق فروشگاه', 1, 'addon', '/computer-accounting#prices'),
-            self::row('addon-web', 'افزونه نسخه وب', 15, 'addon', '/computer-accounting#prices'),
-            self::row('addon-multi', 'افزونه چند شرکتی', 10, 'addon', '/computer-accounting#prices'),
-            self::row('addon-visitor', 'افزونه پخش ویزیتور', 5, 'addon', '/computer-accounting#prices'),
-            self::row('addon-api', 'افزونه اتصال برنامه‌های دیگر (API)', 10, 'addon', '/computer-accounting#prices'),
-            self::row('addon-ai-eco', 'افزونه هوش مصنوعی اقتصادی داخلی', 25, 'addon', '/computer-accounting#prices'),
-            self::row('addon-ai-pro', 'افزونه هوش مصنوعی داخلی حرفه‌ای', 80, 'addon', '/computer-accounting#prices'),
-            self::row('addon-client', 'افزونه کلاینت', 2, 'addon', '/computer-accounting#prices'),
-            self::row('addon-tax', 'افزونه حسابداری مالیاتی', 15, 'addon', '/computer-accounting#prices'),
-            self::row('addon-book2', 'افزونه دفتر دوم', 10, 'addon', '/computer-accounting#prices'),
-            self::row('addon-fx', 'افزونه حسابداری چند ارزی', 25, 'addon', '/computer-accounting#prices'),
+            self::row('addon-sms', 'افزونه پیامک', 10, 'addon', '/computer-accounting#prices'),
+            self::row('addon-pos', 'افزونه صندوق فروشگاه', 15, 'addon', '/computer-accounting#prices'),
+            self::row('addon-web', 'افزونه نسخه وب', 20, 'addon', '/computer-accounting#prices'),
+            self::row('addon-multi', 'افزونه چند شرکتی', 25, 'addon', '/computer-accounting#prices'),
+            self::row('addon-visitor', 'افزونه پخش ویزیتور', 15, 'addon', '/computer-accounting#prices'),
+            self::row('addon-api', 'افزونه اتصال برنامه‌های دیگر (API)', 20, 'addon', '/computer-accounting#prices'),
+            self::row('addon-ai-eco', 'افزونه هوش مصنوعی اقتصادی داخلی', 70, 'addon', '/computer-accounting#prices'),
+            self::row('addon-ai-pro', 'افزونه هوش مصنوعی داخلی حرفه‌ای', 150, 'addon', '/computer-accounting#prices'),
+            self::row('addon-client', 'افزونه کلاینت', 10, 'addon', '/computer-accounting#prices'),
+            self::row('addon-tax', 'افزونه حسابداری مالیاتی', 35, 'addon', '/computer-accounting#prices'),
+            self::row('addon-book2', 'افزونه دفتر دوم', 25, 'addon', '/computer-accounting#prices'),
+            self::row('addon-fx', 'افزونه حسابداری چند ارزی', 37, 'addon', '/computer-accounting#prices'),
         ];
     }
 
