@@ -45,8 +45,9 @@
             <input name="phone" value="{{ $phone }}" dir="ltr" inputmode="tel" readonly>
           </label>
           <label>کد پیامک‌شده
-            <input name="code" value="{{ old('code') }}" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
+            <input name="code" value="{{ old('code') }}" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus placeholder="۱۲۳۴۵۶">
           </label>
+          <p class="ag-lead">شش رقم پیامک را بنویسید. رقم فارسی هم قبول است. بعد از تأیید، کارتابل مشتری باز می‌شود.</p>
           <button class="ag-btn ag-btn--on" type="submit">تایید و ورود</button>
         </form>
         <form method="post" action="{{ url('/auth/restart') }}" class="ag-auth-alt">

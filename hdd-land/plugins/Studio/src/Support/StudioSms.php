@@ -14,14 +14,19 @@ class StudioSms
 {
     public const SETTINGS_KEY = 'studio_niazpardaz';
 
-    public static function normalizePhone(string $phone): string
+    public static function latinDigits(string $value): string
     {
-        $phone = strtr($phone, [
+        return strtr($value, [
             '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
             '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
             '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
             '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
         ]);
+    }
+
+    public static function normalizePhone(string $phone): string
+    {
+        $phone = self::latinDigits($phone);
 
         if (class_exists(\Plugins\AuthCustomers\src\Services\SmsGateway::class)
             && method_exists(\Plugins\AuthCustomers\src\Services\SmsGateway::class, 'normalizePhone')) {
@@ -77,8 +82,17 @@ class StudioSms
         }
 
         $lock = self::lockKey($purpose, $phone);
-        if (Cache::has($lock)) {
-            return ['ok' => false, 'message' => 'کد قبلی هنوز معتبر است. حدود یک دقیقه صبر کنید و دوباره بزنید.'];
+        try {
+            $locked = Cache::has($lock);
+        } catch (Throwable) {
+            $locked = false;
+        }
+        if ($locked) {
+            return [
+                'ok' => false,
+                'pending' => true,
+                'message' => 'کد قبلی هنوز معتبر است. همان کد پیامک‌شده را وارد کنید.',
+            ];
         }
 
         $hourKey = 'studio.otp.hour.'.$purpose.'.'.$phone;
@@ -110,6 +124,7 @@ class StudioSms
     public static function verifyOtp(string $phone, string $code, string $purpose): array
     {
         $phone = self::normalizePhone($phone);
+        $code = self::latinDigits($code);
         $code = preg_replace('/\D+/', '', $code) ?? '';
         if (strlen($code) < 4 || strlen($code) > 8) {
             return ['ok' => false, 'message' => 'کد تایید را کامل وارد کنید.'];

@@ -64,6 +64,15 @@ class StudioAuthController
 
         $sent = StudioSms::sendOtp($phone, 'customer');
         if (! $sent['ok']) {
+            if (! empty($sent['pending'])) {
+                $this->rememberPending($request, 'customer', [
+                    'step' => 'code',
+                    'phone' => $phone,
+                    'intent' => $intent,
+                    'name' => $name !== '' ? $name : (string) ($user->name ?? ''),
+                ]);
+            }
+
             return back()->withInput()->with('error', $sent['message']);
         }
 
@@ -83,6 +92,9 @@ class StudioAuthController
         $phone = StudioSms::normalizePhone((string) ($request->input('phone') ?: ($pending['phone'] ?? '')));
         $code = (string) $request->input('code', '');
         $intent = ($request->input('intent') ?: ($pending['intent'] ?? 'login')) === 'register' ? 'register' : 'login';
+        if (($pending['intent'] ?? '') === 'register') {
+            $intent = 'register';
+        }
         $name = trim((string) ($request->input('name') ?: ($pending['name'] ?? '')));
 
         $check = StudioSms::verifyOtp($phone, $code, 'customer');
@@ -119,6 +131,16 @@ class StudioAuthController
                 return back()->withInput()->with('error', 'نام را برای ساخت حساب بنویسید.');
             }
             $user = $this->createCustomer($phone, $name);
+            if (! $user) {
+                $this->rememberPending($request, 'customer', [
+                    'step' => 'phone',
+                    'phone' => $phone,
+                    'intent' => 'register',
+                    'name' => $name,
+                ]);
+
+                return back()->withInput()->with('error', 'حساب ساخته نشد. اگر قبلاً با این شماره ثبت‌نام کرده‌اید، از ورود استفاده کنید.');
+            }
         }
 
         $this->markPhoneVerified($user);
@@ -148,6 +170,15 @@ class StudioAuthController
 
         $sent = StudioSms::sendOtp($phone, 'staff');
         if (! ($sent['ok'] ?? false)) {
+            if (! empty($sent['pending'])) {
+                $this->rememberPending($request, 'staff', [
+                    'step' => 'code',
+                    'phone' => $phone,
+                    'login' => $login,
+                    'intent' => 'login',
+                ]);
+            }
+
             return back()->withInput()->with('error', $sent['message']);
         }
 
@@ -335,27 +366,36 @@ class StudioAuthController
         }
     }
 
-    protected function createCustomer(string $phone, string $name): User
+    protected function createCustomer(string $phone, string $name): ?User
     {
-        $user = new User;
-        $user->name = mb_substr($name, 0, 120);
-        $user->phone = $phone;
-        if (Schema::hasColumn('users', 'email')) {
-            $user->email = 'c.'.$phone.'@customers.hdd-land.local';
-        }
-        if (Schema::hasColumn('users', 'role')) {
-            $user->role = 'customer';
-        }
-        if (Schema::hasColumn('users', 'is_admin')) {
-            $user->is_admin = false;
-        }
-        $user->password = Str::random(24);
-        if (Schema::hasColumn('users', 'phone_verified_at')) {
-            $user->phone_verified_at = now();
-        }
-        $user->save();
+        try {
+            $user = new User;
+            $user->name = mb_substr($name, 0, 120);
+            $user->phone = $phone;
+            if (Schema::hasColumn('users', 'email')) {
+                $user->email = 'c.'.$phone.'@customers.hdd-land.local';
+            }
+            if (Schema::hasColumn('users', 'username')) {
+                $user->username = 'c'.$phone;
+            }
+            if (Schema::hasColumn('users', 'role')) {
+                $user->role = 'customer';
+            }
+            if (Schema::hasColumn('users', 'is_admin')) {
+                $user->is_admin = false;
+            }
+            $user->password = Str::random(24);
+            if (Schema::hasColumn('users', 'phone_verified_at')) {
+                $user->phone_verified_at = now();
+            }
+            $user->save();
 
-        return $user;
+            return $user;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('studio customer create failed: '.$e->getMessage());
+
+            return null;
+        }
     }
 
     protected function markPhoneVerified(User $user): void
@@ -408,15 +448,6 @@ class StudioAuthController
         if ($this->isStaffUser($user) && ! $request->is('auth/customer*')) {
             return redirect()->to($this->staffHome());
         }
-        foreach (['account.index', 'account'] as $name) {
-            try {
-                if (app('router')->has($name)) {
-                    return redirect()->route($name);
-                }
-            } catch (\Throwable) {
-            }
-        }
-
         return redirect()->to(url('/account'));
     }
 
