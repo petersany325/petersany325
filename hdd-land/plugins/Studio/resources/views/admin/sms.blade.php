@@ -75,5 +75,19 @@
       <a class="btn" href="{{ url('/auth/staff') }}" target="_blank" rel="noopener">صفحه ورود کارمند</a>
     </div>
   </form>
+
+  <form method="post" action="{{ url('/admin/studio-sms') }}" autocomplete="off">
+    @csrf
+    <div class="card">
+      <h2>تست موبایل</h2>
+      <p class="hint">شماره را بنویسید و ارسال تست را بزنید. اگر پنل پیامک را بپذیرد، همین صفحه تأیید ارسال را نشان می‌دهد. متن پیام کد ورود نیست.</p>
+      <label>شماره موبایل
+        <input name="test_phone" value="{{ session('test_phone', '') }}" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="09121234567" required>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" name="send_test" value="1">ارسال پیامک تست</button>
+      </div>
+    </div>
+  </form>
 </div>
 @endsection
