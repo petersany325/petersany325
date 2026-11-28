@@ -390,16 +390,18 @@ class StudioAuthController
                 \Illuminate\Support\Facades\Log::warning('studio customer create failed: '.$msg);
                 if (str_contains($msg, 'Duplicate')) {
                     $found = $this->findUserByPhone($phone);
-                    if ($found) {
-                        return $found;
-                    }
-                    try {
-                        $byEmail = User::query()->where('email', 'c.'.$phone.'@customers.hdd-land.local')->first();
-                        if ($byEmail) {
-                            return $byEmail;
+                    if ($found && ! $this->isStaffUser($found)) {
+                        $ownPhone = StudioSms::normalizePhone((string) ($found->phone ?? ''));
+                        if ($ownPhone === $phone) {
+                            return $found;
                         }
-                    } catch (\Throwable) {
                     }
+                    if (str_contains(strtolower($msg), 'phone')) {
+                        return null;
+                    }
+                    $extra['email'] = 'c.'.$phone.'.'.bin2hex(random_bytes(3)).'@customers.hdd-land.local';
+                    $extra['username'] = 'c'.$phone.bin2hex(random_bytes(2));
+                    continue;
                 }
                 if (preg_match("/Field '([A-Za-z0-9_]+)' doesn't have a default value/", $msg, $match)) {
                     $extra[$match[1]] = str_ends_with($match[1], '_at') ? now() : (str_contains($match[1], 'id') ? '0' : '');
