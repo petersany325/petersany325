@@ -17,29 +17,36 @@ class StudioAccountBridge
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (SiteHost::isReceiptHost($request) || SiteHost::isShop($request)) {
+            return $next($request);
+        }
+        $path = '/'.ltrim($request->path(), '/');
+        if ($path !== '/account' && ! str_starts_with($path, '/account/')) {
+            return $next($request);
+        }
+        if (! Auth::check()) {
+            return redirect()->to(url('/auth/customer'))->with('error', 'برای کارتابل مشتری وارد شوید.');
+        }
+        $ours = [
+            '/account', '/account/buy', '/account/sell', '/account/shop',
+            '/account/orders', '/account/invoices', '/account/tickets',
+            '/account/support', '/account/wallet', '/account/serials', '/account/prices',
+        ];
+        if (! in_array($path, $ours, true)) {
+            return $next($request);
+        }
+
         try {
-            if (SiteHost::isReceiptHost($request) || SiteHost::isShop($request)) {
-                return $next($request);
-            }
-            $path = '/'.ltrim($request->path(), '/');
-            if ($path !== '/account' && ! str_starts_with($path, '/account/')) {
-                return $next($request);
-            }
-            if (! Auth::check()) {
-                return redirect()->to(url('/auth/customer'))->with('error', 'برای کارتابل مشتری وارد شوید.');
-            }
-            $ours = [
-                '/account', '/account/buy', '/account/sell', '/account/shop',
-                '/account/orders', '/account/invoices', '/account/tickets',
-                '/account/support', '/account/wallet', '/account/serials', '/account/prices',
-            ];
-            if (! in_array($path, $ours, true)) {
-                return $next($request);
+            return app(StudioCustomerDeskController::class)->dispatchPath($request, $path);
+        } catch (\Throwable $e) {
+            try {
+                \Illuminate\Support\Facades\Log::warning('studio account desk: '.$e->getMessage());
+            } catch (\Throwable) {
             }
 
-            return app(StudioCustomerDeskController::class)->dispatchPath($request, $path);
-        } catch (\Throwable) {
-            return $next($request);
+            return response()->view('errors.plain', [
+                'message' => 'وارد حساب شدید، ولی کارتابل الان باز نشد. یک بار دیگر از ورود کاربر وارد شوید.',
+            ], 200);
         }
     }
 }

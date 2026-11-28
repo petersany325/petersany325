@@ -143,14 +143,26 @@ class StudioAuthController
             }
         }
 
-        $this->markPhoneVerified($user);
-        $this->forgetPending($request, 'customer');
-        $this->loginUser($request, $user);
-        if (class_exists(\App\Support\StudioNotify::class)) {
-            \App\Support\StudioNotify::login($user);
-        }
+        try {
+            $this->markPhoneVerified($user);
+            $this->forgetPending($request, 'customer');
+            $this->loginUser($request, $user);
+            if (class_exists(\App\Support\StudioNotify::class)) {
+                \App\Support\StudioNotify::login($user);
+            }
 
-        return $this->afterLogin($request, $user)->with('success', 'وارد شدید.');
+            return $this->afterLogin($request, $user)->with('success', 'وارد شدید.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('studio customer login failed: '.$e->getMessage());
+            $this->rememberPending($request, 'customer', [
+                'step' => 'phone',
+                'phone' => $phone,
+                'intent' => 'login',
+                'name' => $name,
+            ]);
+
+            return redirect()->to(url('/auth/customer'))->with('error', 'حساب ساخته شد اما ورود به کارتابل انجام نشد. از ورود با همین شماره دوباره کد بگیرید.');
+        }
     }
 
     public function sendStaff(Request $request): RedirectResponse
@@ -368,34 +380,85 @@ class StudioAuthController
 
     protected function createCustomer(string $phone, string $name): ?User
     {
-        try {
-            $user = new User;
-            $user->name = mb_substr($name, 0, 120);
-            $user->phone = $phone;
-            if (Schema::hasColumn('users', 'email')) {
-                $user->email = 'c.'.$phone.'@customers.hdd-land.local';
-            }
-            if (Schema::hasColumn('users', 'username')) {
-                $user->username = 'c'.$phone;
-            }
-            if (Schema::hasColumn('users', 'role')) {
-                $user->role = 'customer';
-            }
-            if (Schema::hasColumn('users', 'is_admin')) {
-                $user->is_admin = false;
-            }
-            $user->password = Str::random(24);
-            if (Schema::hasColumn('users', 'phone_verified_at')) {
-                $user->phone_verified_at = now();
-            }
-            $user->save();
+        $extra = [];
+        $skipRole = false;
+        for ($try = 0; $try < 4; $try++) {
+            try {
+                return $this->insertCustomer($phone, $name, $extra, $skipRole);
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage();
+                \Illuminate\Support\Facades\Log::warning('studio customer create failed: '.$msg);
+                if (str_contains($msg, 'Duplicate')) {
+                    $found = $this->findUserByPhone($phone);
+                    if ($found) {
+                        return $found;
+                    }
+                    try {
+                        $byEmail = User::query()->where('email', 'c.'.$phone.'@customers.hdd-land.local')->first();
+                        if ($byEmail) {
+                            return $byEmail;
+                        }
+                    } catch (\Throwable) {
+                    }
+                }
+                if (preg_match("/Field '([A-Za-z0-9_]+)' doesn't have a default value/", $msg, $match)) {
+                    $extra[$match[1]] = str_ends_with($match[1], '_at') ? now() : (str_contains($match[1], 'id') ? '0' : '');
+                    if ($match[1] === 'username') {
+                        $extra['username'] = 'c'.$phone;
+                    }
+                    if ($match[1] === 'email') {
+                        $extra['email'] = 'c.'.$phone.'@customers.hdd-land.local';
+                    }
+                    continue;
+                }
+                if (str_contains($msg, 'role') || str_contains($msg, 'Data truncated')) {
+                    $skipRole = true;
+                    continue;
+                }
 
-            return $user;
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('studio customer create failed: '.$e->getMessage());
-
-            return null;
+                return null;
+            }
         }
+
+        return null;
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    protected function insertCustomer(string $phone, string $name, array $extra, bool $skipRole): User
+    {
+        $user = new User;
+        $user->name = mb_substr($name, 0, 120);
+        $user->phone = $phone;
+        if (Schema::hasColumn('users', 'email')) {
+            $user->email = 'c.'.$phone.'@customers.hdd-land.local';
+        }
+        if (Schema::hasColumn('users', 'username')) {
+            $user->username = 'c'.$phone;
+        }
+        if (Schema::hasColumn('users', 'last_name')) {
+            $user->last_name = '';
+        }
+        if (! $skipRole && Schema::hasColumn('users', 'role')) {
+            $user->role = 'customer';
+        }
+        if (Schema::hasColumn('users', 'is_admin')) {
+            $user->is_admin = false;
+        }
+        if (Schema::hasColumn('users', 'two_factor_enabled')) {
+            $user->two_factor_enabled = false;
+        }
+        $user->password = Str::random(24);
+        if (Schema::hasColumn('users', 'phone_verified_at')) {
+            $user->phone_verified_at = now();
+        }
+        foreach ($extra as $column => $value) {
+            if (Schema::hasColumn('users', $column)) {
+                $user->setAttribute($column, $value);
+            }
+        }
+        $user->save();
+
+        return $user;
     }
 
     protected function markPhoneVerified(User $user): void
@@ -424,8 +487,15 @@ class StudioAuthController
 
     protected function loginUser(Request $request, User $user): void
     {
-        Auth::login($user, true);
-        $request->session()->regenerate();
+        try {
+            Auth::login($user, true);
+        } catch (\Throwable) {
+            Auth::login($user, false);
+        }
+        try {
+            $request->session()->regenerate();
+        } catch (\Throwable) {
+        }
     }
 
     protected function isStaffUser(?User $user): bool

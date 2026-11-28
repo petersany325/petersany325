@@ -98,26 +98,36 @@ class StudioCustomerDeskController
         if ($gate instanceof RedirectResponse) {
             return $gate;
         }
-        StudioPlugin::ensureBooted();
+        try {
+            StudioPlugin::ensureBooted();
+        } catch (\Throwable) {
+        }
         $user = Auth::user();
         $uid = (int) ($user->id ?? 0);
+        $pick = function (callable $fn, mixed $fallback): mixed {
+            try {
+                return $fn();
+            } catch (\Throwable) {
+                return $fallback;
+            }
+        };
 
         return view('studio::customer-desk', [
             'tab' => $tab,
             'title' => $title,
-            'menu' => StudioCustomerDesk::menu(),
-            'offers' => array_merge(StudioOffers::software(), StudioOffers::design()),
-            'shopOffers' => StudioPlugins::shopProducts(),
-            'orders' => StudioPlugins::orders($uid),
-            'invoices' => StudioPlugins::invoices($uid),
-            'tickets' => StudioPlugins::tickets($uid),
-            'serials' => StudioPlugins::serials($uid),
-            'wallet' => StudioPlugins::wallet($uid),
-            'gateways' => StudioPay::gateways(),
-            'cartCount' => StudioPlugins::cartCount(),
-            'cartUrl' => StudioPlugins::cartUrl(),
-            'checkoutUrl' => StudioPlugins::checkoutUrl(),
-            'ticketsReady' => StudioPlugins::ticketsReady(),
+            'menu' => $pick(fn () => StudioCustomerDesk::menu(), []),
+            'offers' => $pick(fn () => array_merge(StudioOffers::software(), StudioOffers::design()), []),
+            'shopOffers' => $pick(fn () => StudioPlugins::shopProducts(), []),
+            'orders' => $pick(fn () => StudioPlugins::orders($uid), []),
+            'invoices' => $pick(fn () => StudioPlugins::invoices($uid), []),
+            'tickets' => $pick(fn () => StudioPlugins::tickets($uid), []),
+            'serials' => $pick(fn () => StudioPlugins::serials($uid), []),
+            'wallet' => $pick(fn () => StudioPlugins::wallet($uid), ['balance' => 0, 'ready' => false]),
+            'gateways' => $pick(fn () => StudioPay::gateways(), []),
+            'cartCount' => $pick(fn () => StudioPlugins::cartCount(), 0),
+            'cartUrl' => $pick(fn () => StudioPlugins::cartUrl(), '/account/buy'),
+            'checkoutUrl' => $pick(fn () => StudioPlugins::checkoutUrl(), '/account/buy'),
+            'ticketsReady' => $pick(fn () => StudioPlugins::ticketsReady(), false),
             'user' => $user,
         ]);
     }
