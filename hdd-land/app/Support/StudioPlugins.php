@@ -314,23 +314,20 @@ class StudioPlugins
     public static function cartCount(): int
     {
         try {
-            if (class_exists(\Plugins\CartCheckout\src\Cart::class)) {
-                return (int) \Plugins\CartCheckout\src\Cart::count();
-            }
+            return count(StudioCart::skus());
         } catch (\Throwable) {
+            return 0;
         }
-
-        return 0;
     }
 
     public static function cartUrl(): string
     {
-        return class_exists(\Plugins\CartCheckout\src\Cart::class) ? '/cart' : '/account/buy';
+        return '/computer-accounting/cart';
     }
 
     public static function checkoutUrl(): string
     {
-        return class_exists(\Plugins\CartCheckout\src\Cart::class) ? '/checkout' : '/account/buy';
+        return '/pay/cart';
     }
 
     public static function phone(string $raw): string

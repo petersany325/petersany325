@@ -79,9 +79,9 @@ class AdminToolbar
             'links' => $ctx['links'],
             'design' => $design,
             'new' => $new,
-            'panel_url' => $isAdmin ? url('/admin?panel=1') : url('/staff'),
+            'panel_url' => $isAdmin ? url('/admin?panel=1') : url('/staff/desk'),
             'panel_label' => $isAdmin ? 'پنل مدیریت' : 'پنل کارمند',
-            'staff_url' => url('/staff'),
+            'staff_url' => url('/staff/desk'),
             'account_url' => url('/account'),
             'home_url' => url('/'),
         ];

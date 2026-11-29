@@ -64,6 +64,15 @@ class StudioAuthController
 
         $sent = StudioSms::sendOtp($phone, 'customer');
         if (! $sent['ok']) {
+            if (! empty($sent['pending'])) {
+                $this->rememberPending($request, 'customer', [
+                    'step' => 'code',
+                    'phone' => $phone,
+                    'intent' => $intent,
+                    'name' => $name !== '' ? $name : (string) ($user->name ?? ''),
+                ]);
+            }
+
             return back()->withInput()->with('error', $sent['message']);
         }
 
@@ -83,6 +92,9 @@ class StudioAuthController
         $phone = StudioSms::normalizePhone((string) ($request->input('phone') ?: ($pending['phone'] ?? '')));
         $code = (string) $request->input('code', '');
         $intent = ($request->input('intent') ?: ($pending['intent'] ?? 'login')) === 'register' ? 'register' : 'login';
+        if (($pending['intent'] ?? '') === 'register') {
+            $intent = 'register';
+        }
         $name = trim((string) ($request->input('name') ?: ($pending['name'] ?? '')));
 
         $check = StudioSms::verifyOtp($phone, $code, 'customer');
@@ -119,16 +131,38 @@ class StudioAuthController
                 return back()->withInput()->with('error', 'نام را برای ساخت حساب بنویسید.');
             }
             $user = $this->createCustomer($phone, $name);
+            if (! $user) {
+                $this->rememberPending($request, 'customer', [
+                    'step' => 'phone',
+                    'phone' => $phone,
+                    'intent' => 'register',
+                    'name' => $name,
+                ]);
+
+                return back()->withInput()->with('error', 'حساب ساخته نشد. اگر قبلاً با این شماره ثبت‌نام کرده‌اید، از ورود استفاده کنید.');
+            }
         }
 
-        $this->markPhoneVerified($user);
-        $this->forgetPending($request, 'customer');
-        $this->loginUser($request, $user);
-        if (class_exists(\App\Support\StudioNotify::class)) {
-            \App\Support\StudioNotify::login($user);
-        }
+        try {
+            $this->markPhoneVerified($user);
+            $this->forgetPending($request, 'customer');
+            $this->loginUser($request, $user);
+            if (class_exists(\App\Support\StudioNotify::class)) {
+                \App\Support\StudioNotify::login($user);
+            }
 
-        return $this->afterLogin($request, $user)->with('success', 'وارد شدید.');
+            return $this->afterLogin($request, $user)->with('success', 'وارد شدید.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('studio customer login failed', ['type' => $e::class]);
+            $this->rememberPending($request, 'customer', [
+                'step' => 'phone',
+                'phone' => $phone,
+                'intent' => 'login',
+                'name' => $name,
+            ]);
+
+            return redirect()->to(url('/auth/customer'))->with('error', 'حساب ساخته شد اما ورود به کارتابل انجام نشد. از ورود با همین شماره دوباره کد بگیرید.');
+        }
     }
 
     public function sendStaff(Request $request): RedirectResponse
@@ -148,6 +182,15 @@ class StudioAuthController
 
         $sent = StudioSms::sendOtp($phone, 'staff');
         if (! ($sent['ok'] ?? false)) {
+            if (! empty($sent['pending'])) {
+                $this->rememberPending($request, 'staff', [
+                    'step' => 'code',
+                    'phone' => $phone,
+                    'login' => $login,
+                    'intent' => 'login',
+                ]);
+            }
+
             return back()->withInput()->with('error', $sent['message']);
         }
 
@@ -335,7 +378,55 @@ class StudioAuthController
         }
     }
 
-    protected function createCustomer(string $phone, string $name): User
+    protected function createCustomer(string $phone, string $name): ?User
+    {
+        $extra = [];
+        $skipRole = false;
+        for ($try = 0; $try < 4; $try++) {
+            try {
+                return $this->insertCustomer($phone, $name, $extra, $skipRole);
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage();
+                \Illuminate\Support\Facades\Log::warning('studio customer create failed', ['type' => $e::class]);
+                if (str_contains($msg, 'Duplicate')) {
+                    $found = $this->findUserByPhone($phone);
+                    if ($found && ! $this->isStaffUser($found)) {
+                        $ownPhone = StudioSms::normalizePhone((string) ($found->phone ?? ''));
+                        if ($ownPhone === $phone) {
+                            return $found;
+                        }
+                    }
+                    if (str_contains(strtolower($msg), 'phone')) {
+                        return null;
+                    }
+                    $extra['email'] = 'c.'.$phone.'.'.bin2hex(random_bytes(3)).'@customers.hdd-land.local';
+                    $extra['username'] = 'c'.$phone.bin2hex(random_bytes(2));
+                    continue;
+                }
+                if (preg_match("/Field '([A-Za-z0-9_]+)' doesn't have a default value/", $msg, $match)) {
+                    $extra[$match[1]] = str_ends_with($match[1], '_at') ? now() : (str_contains($match[1], 'id') ? '0' : '');
+                    if ($match[1] === 'username') {
+                        $extra['username'] = 'c'.$phone;
+                    }
+                    if ($match[1] === 'email') {
+                        $extra['email'] = 'c.'.$phone.'@customers.hdd-land.local';
+                    }
+                    continue;
+                }
+                if (str_contains($msg, 'role') || str_contains($msg, 'Data truncated')) {
+                    $skipRole = true;
+                    continue;
+                }
+
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    protected function insertCustomer(string $phone, string $name, array $extra, bool $skipRole): User
     {
         $user = new User;
         $user->name = mb_substr($name, 0, 120);
@@ -343,15 +434,29 @@ class StudioAuthController
         if (Schema::hasColumn('users', 'email')) {
             $user->email = 'c.'.$phone.'@customers.hdd-land.local';
         }
-        if (Schema::hasColumn('users', 'role')) {
+        if (Schema::hasColumn('users', 'username')) {
+            $user->username = 'c'.$phone;
+        }
+        if (Schema::hasColumn('users', 'last_name')) {
+            $user->last_name = '';
+        }
+        if (! $skipRole && Schema::hasColumn('users', 'role')) {
             $user->role = 'customer';
         }
         if (Schema::hasColumn('users', 'is_admin')) {
             $user->is_admin = false;
         }
+        if (Schema::hasColumn('users', 'two_factor_enabled')) {
+            $user->two_factor_enabled = false;
+        }
         $user->password = Str::random(24);
         if (Schema::hasColumn('users', 'phone_verified_at')) {
             $user->phone_verified_at = now();
+        }
+        foreach ($extra as $column => $value) {
+            if (Schema::hasColumn('users', $column)) {
+                $user->setAttribute($column, $value);
+            }
         }
         $user->save();
 
@@ -384,8 +489,15 @@ class StudioAuthController
 
     protected function loginUser(Request $request, User $user): void
     {
-        Auth::login($user, true);
-        $request->session()->regenerate();
+        try {
+            Auth::login($user, true);
+        } catch (\Throwable) {
+            Auth::login($user, false);
+        }
+        try {
+            $request->session()->regenerate();
+        } catch (\Throwable) {
+        }
     }
 
     protected function isStaffUser(?User $user): bool
@@ -408,15 +520,6 @@ class StudioAuthController
         if ($this->isStaffUser($user) && ! $request->is('auth/customer*')) {
             return redirect()->to($this->staffHome());
         }
-        foreach (['account.index', 'account'] as $name) {
-            try {
-                if (app('router')->has($name)) {
-                    return redirect()->route($name);
-                }
-            } catch (\Throwable) {
-            }
-        }
-
         return redirect()->to(url('/account'));
     }
 

@@ -11,6 +11,7 @@ use Plugins\Studio\src\Http\Controllers\StudioChatController;
 use Plugins\Studio\src\Http\Controllers\StudioCustomerDeskController;
 
 Route::get('/login', fn () => redirect()->to(url('/auth/customer')));
+Route::get('/staff', fn () => redirect()->to(url('/staff/desk')));
 Route::get('/register', fn () => redirect()->to(url('/auth/customer?tab=register')));
 
 Route::get('/auth/customer', [StudioAuthController::class, 'customer'])->name('studio.auth.customer');
