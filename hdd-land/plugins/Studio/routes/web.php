@@ -80,6 +80,9 @@ Route::post('/staff/desk/prices', [StudioStaffDeskController::class, 'storePrice
 Route::get('/staff/desk/sales', [StudioStaffDeskController::class, 'sales'])->name('studio.staff.sales');
 Route::get('/staff/desk/invoices', [StudioStaffDeskController::class, 'invoices'])->name('studio.staff.invoices');
 Route::get('/staff/desk/reps', [StudioStaffDeskController::class, 'reps'])->name('studio.staff.reps');
+Route::get('/staff/desk/tickets/{id}', [StudioStaffDeskController::class, 'showTicket'])->name('studio.staff.tickets.show');
+Route::post('/staff/desk/tickets/{id}/reply', [StudioStaffDeskController::class, 'replyTicket'])->name('studio.staff.tickets.reply');
+Route::post('/staff/desk/tickets/{id}/status', [StudioStaffDeskController::class, 'statusTicket'])->name('studio.staff.tickets.status');
 Route::get('/staff/desk/tickets', [StudioStaffDeskController::class, 'tickets'])->name('studio.staff.tickets');
 Route::post('/staff/desk/tickets', [StudioStaffDeskController::class, 'storeTicket'])->name('studio.staff.tickets.save');
 Route::get('/staff/desk/sms', [StudioStaffDeskController::class, 'sms'])->name('studio.staff.sms');

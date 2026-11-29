@@ -135,26 +135,34 @@
 
     @if(in_array($tab, ['tickets','support'], true))
       <h2>تیکت‌های من</h2>
-      <p class="ag-lead">فقط تیکت‌های همین حساب نشان داده می‌شود. کارمند و مدیر همه تیکت‌ها را در کارتابل خود می‌بینند.</p>
+      <p class="ag-lead">ثبت، پاسخ و بستن تیکت پیامک می‌شود. فقط تیکت‌های همین حساب اینجاست.</p>
       @if($tab === 'support')
         <div class="ag-actions">
-          <a class="ag-btn ag-btn--on" href="{{ url('/support') }}">صفحه پشتیبانی</a>
+          <a class="ag-btn ag-btn--line" href="{{ url('/support') }}">صفحه پشتیبانی</a>
           <a class="ag-btn ag-btn--line" href="{{ url('/contact') }}">تماس</a>
         </div>
       @endif
+      @include('studio::ticket-list', ['tickets' => $tickets ?? [], 'base' => '/account/tickets', 'showOwner' => false])
       <form class="ag-auth-form" method="post" action="{{ url('/account/tickets') }}" style="margin-top:1rem">
         @csrf
+        <label>دپارتمان
+          <select name="department">
+            @foreach(\App\Support\StudioStaffDesk::ticketDepartments() as $key => $label)
+              <option value="{{ $key }}">{{ $label }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label>اولویت
+          <select name="priority">
+            @foreach(\App\Support\StudioStaffDesk::ticketPriorities() as $key => $label)
+              <option value="{{ $key }}" @selected($key === 'normal')>{{ $label }}</option>
+            @endforeach
+          </select>
+        </label>
         <label>موضوع<input name="subject" required maxlength="160"></label>
-        <label>متن<textarea name="body" required rows="4"></textarea></label>
-        <button class="ag-btn ag-btn--on" type="submit">ثبت تیکت</button>
+        <label>متن<textarea name="body" required rows="4" maxlength="4000"></textarea></label>
+        <button class="ag-btn ag-btn--on" type="submit">ثبت تیکت و ارسال پیامک</button>
       </form>
-      <ul class="ag-list" style="margin-top:1rem">
-        @forelse(($tickets ?? []) as $row)
-          <li><b>{{ $row['id'] }}</b> — {{ $row['subject'] }} ({{ $row['status'] }})</li>
-        @empty
-          <li>تیکتی نیست.</li>
-        @endforelse
-      </ul>
     @endif
 
     @if($tab === 'wallet')

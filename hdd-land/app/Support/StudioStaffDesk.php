@@ -232,27 +232,132 @@ class StudioStaffDesk
     /**
      * @return array<string, mixed>
      */
-    public static function openTicket(int $userId, string $name, string $phone, string $subject, string $body): array
+    /** @return array<string, string> */
+    public static function ticketDepartments(): array
+    {
+        return [
+            'support' => 'پشتیبانی',
+            'sales' => 'فروش',
+            'technical' => 'فنی',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function ticketPriorities(): array
+    {
+        return [
+            'low' => 'کم',
+            'normal' => 'معمولی',
+            'high' => 'زیاد',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function ticketStatuses(): array
+    {
+        return [
+            'open' => 'باز',
+            'answered' => 'پاسخ‌داده‌شده',
+            'customer-reply' => 'پاسخ مشتری',
+            'closed' => 'بسته',
+        ];
+    }
+
+    public static function openTicket(int $userId, string $name, string $phone, string $subject, string $body, string $department = 'support', string $priority = 'normal'): array
     {
         $state = self::state();
+        $now = date('c');
         $ticket = [
             'id' => 'T-'.date('ymdHis').'-'.substr(bin2hex(random_bytes(2)), 0, 4),
             'user_id' => $userId,
-            'name' => $name,
+            'name' => mb_substr($name, 0, 80),
             'phone' => $phone,
-            'subject' => $subject,
-            'body' => $body,
+            'subject' => mb_substr($subject, 0, 160),
+            'body' => mb_substr($body, 0, 4000),
+            'department' => array_key_exists($department, self::ticketDepartments()) ? $department : 'support',
+            'priority' => array_key_exists($priority, self::ticketPriorities()) ? $priority : 'normal',
             'status' => 'open',
-            'created_at' => date('c'),
+            'created_at' => $now,
+            'updated_at' => $now,
             'replies' => [],
         ];
         $state['tickets'][] = $ticket;
         self::save($state);
-        if (class_exists(StudioNotify::class)) {
-            StudioNotify::ticketOpened($ticket);
-        }
 
         return $ticket;
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function findTicket(string $id): ?array
+    {
+        $id = trim($id);
+        if ($id === '') {
+            return null;
+        }
+        foreach (self::state()['tickets'] as $row) {
+            if ((string) ($row['id'] ?? '') === $id) {
+                $row['replies'] = is_array($row['replies'] ?? null) ? $row['replies'] : [];
+
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function replyTicket(string $id, int $userId, string $name, bool $staff, string $body): ?array
+    {
+        $body = trim($body);
+        if ($body === '') {
+            return null;
+        }
+        $state = self::state();
+        $now = date('c');
+        foreach ($state['tickets'] as $i => $row) {
+            if ((string) ($row['id'] ?? '') !== $id) {
+                continue;
+            }
+            $replies = is_array($row['replies'] ?? null) ? $row['replies'] : [];
+            $replies[] = [
+                'at' => $now,
+                'user_id' => $userId,
+                'name' => mb_substr($name, 0, 80),
+                'staff' => $staff,
+                'body' => mb_substr($body, 0, 4000),
+            ];
+            $row['replies'] = $replies;
+            $row['updated_at'] = $now;
+            $row['status'] = $staff ? 'answered' : 'customer-reply';
+            $state['tickets'][$i] = $row;
+            self::save($state);
+
+            return $row;
+        }
+
+        return null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function setTicketStatus(string $id, string $status): ?array
+    {
+        if (! array_key_exists($status, self::ticketStatuses())) {
+            return null;
+        }
+        $state = self::state();
+        foreach ($state['tickets'] as $i => $row) {
+            if ((string) ($row['id'] ?? '') !== $id) {
+                continue;
+            }
+            $row['status'] = $status;
+            $row['updated_at'] = date('c');
+            $state['tickets'][$i] = $row;
+            self::save($state);
+
+            return $row;
+        }
+
+        return null;
     }
 
     /** @return list<array<string, mixed>> */

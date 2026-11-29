@@ -153,20 +153,8 @@
 
     @if($tab === 'tickets')
       <h2>{{ !empty($isAdmin) ? 'همه تیکت‌ها' : 'تیکت‌های مشتریان' }}</h2>
-      <p class="ag-lead">{{ !empty($isAdmin) ? 'مدیر همه تیکت‌های مشتری و کارمند را می‌بیند.' : 'کارمند تیکت‌های مشتریان را می‌بیند. هر مشتری فقط تیکت خودش را دارد.' }}</p>
-      <form class="ag-auth-form" method="post" action="{{ url('/staff/desk/tickets') }}">
-        @csrf
-        <label>موضوع<input name="subject" required maxlength="160"></label>
-        <label>متن<textarea name="body" required rows="4"></textarea></label>
-        <button class="ag-btn ag-btn--on" type="submit">ثبت تیکت</button>
-      </form>
-      <ul class="ag-list" style="margin-top:1rem">
-        @forelse(($tickets ?? []) as $row)
-          <li><b>{{ $row['id'] }}</b> — {{ $row['subject'] }}@if(!empty($row['name'])) — {{ $row['name'] }}@endif ({{ $row['status'] }})</li>
-        @empty
-          <li>تیکتی نیست.</li>
-        @endforelse
-      </ul>
+      <p class="ag-lead">پاسخ شما برای مشتری پیامک می‌شود. پاسخ مشتری هم برای پشتیبان پیامک می‌شود.</p>
+      @include('studio::ticket-list', ['tickets' => $tickets ?? [], 'base' => '/staff/desk/tickets', 'showOwner' => true])
     @endif
 
     @if($tab === 'sms')

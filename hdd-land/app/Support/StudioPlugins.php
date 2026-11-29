@@ -77,52 +77,10 @@ class StudioPlugins
     /**
      * @return array<string, mixed>
      */
-    public static function openTicket(int $userId, string $name, string $phone, string $subject, string $body): array
+    public static function openTicket(int $userId, string $name, string $phone, string $subject, string $body, string $department = 'support', string $priority = 'normal'): array
     {
         $phone = self::phone($phone);
-        $ticket = [
-            'id' => '',
-            'user_id' => $userId,
-            'name' => $name,
-            'phone' => $phone,
-            'subject' => $subject,
-            'body' => $body,
-            'status' => 'open',
-            'created_at' => date('c'),
-        ];
-        foreach (self::ticketTables() as $table) {
-            try {
-                $data = [];
-                foreach ([
-                    'user_id' => $userId,
-                    'name' => $name,
-                    'phone' => $phone,
-                    'subject' => $subject,
-                    'title' => $subject,
-                    'body' => $body,
-                    'message' => $body,
-                    'content' => $body,
-                    'status' => 'open',
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ] as $col => $val) {
-                    if (Schema::hasColumn($table, $col)) {
-                        $data[$col] = $val;
-                    }
-                }
-                if ($data === []) {
-                    continue;
-                }
-                $id = DB::table($table)->insertGetId($data);
-                $ticket['id'] = (string) $id;
-                $ticket['source'] = $table;
-                break;
-            } catch (\Throwable) {
-            }
-        }
-        if ($ticket['id'] === '' && class_exists(StudioStaffDesk::class)) {
-            $ticket = StudioStaffDesk::openTicket($userId, $name, $phone, $subject, $body);
-        }
+        $ticket = StudioStaffDesk::openTicket($userId, $name, $phone, $subject, $body, $department, $priority);
         if (class_exists(StudioNotify::class)) {
             StudioNotify::ticketOpened($ticket);
         }
