@@ -21,6 +21,13 @@ class StudioCustomerDeskController
         if ($tab === '') {
             $tab = 'home';
         }
+        if (preg_match('#^tickets/([^/]+)/reply$#', $tab, $match) && $request->isMethod('post')) {
+            return $this->replyTicket($request, rawurldecode($match[1]));
+        }
+        if (preg_match('#^tickets/([^/]+)$#', $tab, $match) && $request->isMethod('get')) {
+            return $this->showTicket(rawurldecode($match[1]));
+        }
+
         if ($request->isMethod('post')) {
             return match ($tab) {
                 'tickets', 'support' => $this->storeTicket($request),
@@ -59,18 +66,76 @@ class StudioCustomerDeskController
         $user = Auth::user();
         $subject = trim((string) $request->input('subject', ''));
         $body = trim((string) $request->input('body', ''));
+        $department = (string) $request->input('department', 'support');
+        $priority = (string) $request->input('priority', 'normal');
         if ($subject === '' || $body === '') {
             return back()->with('error', 'موضوع و متن را بنویسید.');
         }
-        StudioPlugins::openTicket(
+        $ticket = StudioPlugins::openTicket(
             (int) ($user->id ?? 0),
             (string) ($user->name ?? 'مشتری'),
-            (string) ($user->phone ?? $request->input('phone', '')),
+            (string) ($user->phone ?? ''),
             $subject,
-            $body
+            $body,
+            $department,
+            $priority
         );
 
-        return redirect()->to(url('/account/tickets'))->with('success', 'تیکت ثبت شد و پیامک برای صاحب تیکت ارسال می‌شود.');
+        return redirect()->to(url('/account/tickets/'.rawurlencode((string) $ticket['id'])))->with('success', 'تیکت ثبت شد و پیامک برای شما و پشتیبان ارسال می‌شود.');
+    }
+
+    public function showTicket(string $id): Response
+    {
+        $gate = $this->guard();
+        if ($gate instanceof RedirectResponse) {
+            return $gate;
+        }
+        $ticket = $this->ownTicket($id);
+        if ($ticket === null) {
+            return redirect()->to(url('/account/tickets'))->with('error', 'این تیکت برای حساب شما نیست.');
+        }
+
+        return response()->view('studio::ticket', [
+            'ticket' => $ticket,
+            'mode' => 'customer',
+            'replyUrl' => url('/account/tickets/'.rawurlencode($id).'/reply'),
+            'listUrl' => url('/account/tickets'),
+        ]);
+    }
+
+    public function replyTicket(Request $request, string $id): RedirectResponse
+    {
+        $gate = $this->guard();
+        if ($gate instanceof RedirectResponse) {
+            return $gate;
+        }
+        $ticket = $this->ownTicket($id);
+        if ($ticket === null) {
+            return redirect()->to(url('/account/tickets'))->with('error', 'این تیکت برای حساب شما نیست.');
+        }
+        $body = trim((string) $request->input('body', ''));
+        if (mb_strlen($body) < 2) {
+            return back()->with('error', 'متن پاسخ را بنویسید.');
+        }
+        $user = Auth::user();
+        $saved = StudioStaffDesk::replyTicket($id, (int) ($user->id ?? 0), (string) ($user->name ?? 'مشتری'), false, $body);
+        if ($saved && class_exists(\App\Support\StudioNotify::class)) {
+            \App\Support\StudioNotify::ticketReply($saved, false, $body);
+        }
+
+        return redirect()->to(url('/account/tickets/'.rawurlencode($id)))->with('success', 'پاسخ ثبت شد و پیامک برای پشتیبان ارسال می‌شود.');
+    }
+
+    /** @return array<string, mixed>|null */
+    protected function ownTicket(string $id): ?array
+    {
+        $ticket = StudioStaffDesk::findTicket($id);
+        $user = Auth::user();
+        if ($ticket === null || (int) ($ticket['user_id'] ?? 0) !== (int) ($user->id ?? 0)) {
+            return null;
+        }
+
+        return $ticket;
     }
 
     public function storeSale(Request $request): RedirectResponse

@@ -27,6 +27,20 @@ class StudioAccountBridge
         if (! Auth::check()) {
             return redirect()->to(url('/auth/customer'))->with('error', 'برای کارتابل مشتری وارد شوید.');
         }
+        if ($path === '/account/tickets' || str_starts_with($path, '/account/tickets/')) {
+            try {
+                return app(StudioCustomerDeskController::class)->dispatchPath($request, $path);
+            } catch (\Throwable $e) {
+                try {
+                    \Illuminate\Support\Facades\Log::warning('studio account desk failed', ['type' => $e::class]);
+                } catch (\Throwable) {
+                }
+
+                return response()->view('errors.plain', [
+                    'message' => 'تیکت الان باز نشد. یک بار دیگر از کارتابل وارد شوید.',
+                ], 200);
+            }
+        }
         $ours = [
             '/account', '/account/buy', '/account/sell', '/account/shop',
             '/account/orders', '/account/invoices', '/account/tickets',
