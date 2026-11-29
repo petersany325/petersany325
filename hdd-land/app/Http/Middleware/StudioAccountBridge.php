@@ -40,7 +40,7 @@ class StudioAccountBridge
             return app(StudioCustomerDeskController::class)->dispatchPath($request, $path);
         } catch (\Throwable $e) {
             try {
-                \Illuminate\Support\Facades\Log::warning('studio account desk: '.$e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('studio account desk failed', ['type' => $e::class]);
             } catch (\Throwable) {
             }
 

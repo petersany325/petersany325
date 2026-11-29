@@ -153,7 +153,7 @@ class StudioAuthController
 
             return $this->afterLogin($request, $user)->with('success', 'وارد شدید.');
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('studio customer login failed: '.$e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('studio customer login failed', ['type' => $e::class]);
             $this->rememberPending($request, 'customer', [
                 'step' => 'phone',
                 'phone' => $phone,
@@ -387,7 +387,7 @@ class StudioAuthController
                 return $this->insertCustomer($phone, $name, $extra, $skipRole);
             } catch (\Throwable $e) {
                 $msg = $e->getMessage();
-                \Illuminate\Support\Facades\Log::warning('studio customer create failed: '.$msg);
+                \Illuminate\Support\Facades\Log::warning('studio customer create failed', ['type' => $e::class]);
                 if (str_contains($msg, 'Duplicate')) {
                     $found = $this->findUserByPhone($phone);
                     if ($found && ! $this->isStaffUser($found)) {
