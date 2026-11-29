@@ -103,7 +103,7 @@
     <div class="ag-tools">
       <div class="ag-auth-tools">
         @auth
-          <a class="ag-auth-link" href="{{ auth()->user()->isStaff() || auth()->user()->isAdmin() ? url('/staff') : url('/account') }}">{{ auth()->user()->name }}</a>
+          <a class="ag-auth-link" href="{{ auth()->user()->isStaff() || auth()->user()->isAdmin() ? url('/staff/desk') : url('/account') }}">{{ auth()->user()->name }}</a>
           <form method="post" action="{{ url('/auth/logout') }}" class="ag-auth-out">@csrf<button type="submit">خروج</button></form>
         @else
           <a class="ag-auth-link{{ str_starts_with($path, '/auth/customer') ? ' is-on' : '' }}" href="{{ url('/auth/customer') }}">ورود کاربر</a>
@@ -186,7 +186,7 @@
         <a href="{{ url($item['url']) }}" class="{{ $on ? 'is-on' : '' }}">{{ $item['label'] }}</a>
       @endforeach
       @auth
-        <a href="{{ auth()->user()->isStaff() || auth()->user()->isAdmin() ? url('/staff') : url('/account') }}">{{ auth()->user()->name }}</a>
+        <a href="{{ auth()->user()->isStaff() || auth()->user()->isAdmin() ? url('/staff/desk') : url('/account') }}">{{ auth()->user()->name }}</a>
       @else
         <a href="{{ url('/auth/customer') }}" class="{{ str_starts_with($path, '/auth/customer') ? 'is-on' : '' }}">ورود کاربر</a>
         <a href="{{ url('/auth/staff') }}" class="{{ str_starts_with($path, '/auth/staff') ? 'is-on' : '' }}">ورود کارمند</a>

@@ -27,7 +27,7 @@
         <a class="ag-card" href="{{ url('/account/sell') }}"><div><b>فروش / سفارش</b><p>ثبت سفارش و وصل به درگاه زرین‌پال یا ملی.</p></div></a>
         <a class="ag-card" href="{{ url('/account/tickets') }}"><div><b>تیکت</b><p>{{ !empty($ticketsReady) ? 'افزونه تیکت وصل است.' : 'تیکت داخلی فعال است.' }}</p></div></a>
         <a class="ag-card" href="{{ url('/account/support') }}"><div><b>پشتیبانی</b><p>فرم پیام و راه‌های تماس.</p></div></a>
-        <a class="ag-card" href="{{ url($cartUrl ?? '/cart') }}"><div><b>سبد خرید</b><p>{{ (int)($cartCount ?? 0) }} قلم — {{ $checkoutUrl ?? '/checkout' }}</p></div></a>
+        <a class="ag-card" href="{{ url($cartUrl ?? '/computer-accounting/cart') }}"><div><b>سبد خرید</b><p>{{ (int)($cartCount ?? 0) }} قلم — پرداخت با زرین‌پال یا بانک ملی</p></div></a>
         <a class="ag-card" href="{{ url('/account/invoices') }}"><div><b>فاکتورها</b><p>فاکتور هر خرید با پیامک.</p></div></a>
       </div>
     @endif
@@ -134,6 +134,8 @@
     @endif
 
     @if(in_array($tab, ['tickets','support'], true))
+      <h2>تیکت‌های من</h2>
+      <p class="ag-lead">فقط تیکت‌های همین حساب نشان داده می‌شود. کارمند و مدیر همه تیکت‌ها را در کارتابل خود می‌بینند.</p>
       @if($tab === 'support')
         <div class="ag-actions">
           <a class="ag-btn ag-btn--on" href="{{ url('/support') }}">صفحه پشتیبانی</a>

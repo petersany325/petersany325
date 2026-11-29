@@ -30,6 +30,22 @@ class SiteHostSplit
             return redirect()->to(url('/auth/customer'.$suffix));
         }
 
+        if (! SiteHost::isShop($request) && $path === '/staff') {
+            return redirect()->to(url('/staff/desk'));
+        }
+
+        if (! SiteHost::isShop($request) && ($path === '/account' || str_starts_with($path, '/account/'))) {
+            $loggedIn = false;
+            try {
+                $loggedIn = $request->user() !== null;
+            } catch (\Throwable) {
+                $loggedIn = false;
+            }
+            if (! $loggedIn) {
+                return redirect()->to(url('/auth/customer'))->with('error', 'برای کارتابل مشتری وارد شوید.');
+            }
+        }
+
         if (SiteHost::isSharedPath($path)) {
             return $next($request);
         }
