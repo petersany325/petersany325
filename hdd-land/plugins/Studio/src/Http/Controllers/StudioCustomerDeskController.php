@@ -10,7 +10,6 @@ use App\Support\StudioStaffDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 use Plugins\Studio\Plugin as StudioPlugin;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,7 +43,7 @@ class StudioCustomerDeskController
         };
     }
 
-    public function home(): View|RedirectResponse
+    public function home(): Response
     {
         $path = '/'.ltrim(request()->path(), '/');
 
@@ -91,8 +90,7 @@ class StudioCustomerDeskController
         return redirect()->to(url('/pay/start?sku='.urlencode($sku).'&gateway='.$gateway.'&buyer='.urlencode($buyer).'&for=customer'));
     }
 
-    /** @return View|RedirectResponse */
-    protected function screen(string $tab, string $title): View|RedirectResponse
+    protected function screen(string $tab, string $title): Response
     {
         $gate = $this->guard();
         if ($gate instanceof RedirectResponse) {
@@ -112,7 +110,7 @@ class StudioCustomerDeskController
             }
         };
 
-        return view('studio::customer-desk', [
+        return response()->view('studio::customer-desk', [
             'tab' => $tab,
             'title' => $title,
             'menu' => $pick(fn () => StudioCustomerDesk::menu(), []),
