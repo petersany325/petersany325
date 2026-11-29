@@ -57,6 +57,31 @@ class Plugin extends BasePlugin
         try {
             app('router')->pushMiddlewareToGroup('web', SiteHostSplit::class);
             app('router')->pushMiddlewareToGroup('web', \App\Http\Middleware\StudioAccountBridge::class);
+            static::runBeforeAuth(SiteHostSplit::class);
+        } catch (\Throwable) {
+        }
+    }
+
+    protected static function runBeforeAuth(string $class): void
+    {
+        try {
+            $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+            $ref = new \ReflectionObject($kernel);
+            while ($ref && ! $ref->hasProperty('middleware')) {
+                $ref = $ref->getParentClass() ?: null;
+            }
+            if (! $ref) {
+                return;
+            }
+            $prop = $ref->getProperty('middleware');
+            $prop->setAccessible(true);
+            $list = $prop->getValue($kernel);
+            if (! is_array($list)) {
+                return;
+            }
+            $list = array_values(array_filter($list, fn ($item) => $item !== $class));
+            array_unshift($list, $class);
+            $prop->setValue($kernel, $list);
         } catch (\Throwable) {
         }
     }
