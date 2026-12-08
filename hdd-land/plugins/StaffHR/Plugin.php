@@ -146,6 +146,7 @@ class Plugin extends BasePlugin
     {
         // بدون وابستگی به فایل خارجی — تا اگر Support آپلود نشده باشد سایت بالا بیاید
         $roles = implode("\n", [
+            'manager|مدیر',
             'sales_manager|مدیر فروش',
             'seller|فروشنده',
             'support|پشتیبانی تیکت',
@@ -297,6 +298,13 @@ if (! class_exists(StaffAcl::class, false)) {
                         'site.mega_menu', 'site.theme_builder', 'site.theme_templates', 'site.page_builder',
                         'site.homepage', 'site.footer', 'site.webapp',
                     ],
+                ],
+                'manager' => [
+                    'label' => 'مدیر',
+                    'permissions' => array_values(array_unique(array_merge(
+                        array_keys(self::permissionLabels()),
+                        ['full_site']
+                    ))),
                 ],
                 'full_access' => [
                     'label' => 'دسترسی کامل پنل',

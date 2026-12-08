@@ -81,6 +81,13 @@ class StaffAcl
                     'site.homepage', 'site.footer', 'site.webapp', 'site.shop_settings',
                 ],
             ],
+            'manager' => [
+                'label' => 'مدیر',
+                'permissions' => array_values(array_unique(array_merge(
+                    array_keys(self::permissionLabels()),
+                    ['full_site']
+                ))),
+            ],
             'full_access' => [
                 'label' => 'دسترسی کامل پنل',
                 'permissions' => array_keys(self::permissionLabels()),

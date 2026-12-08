@@ -172,9 +172,25 @@
       <p class="ag-lead">ثبت، پاسخ و بستن تیکت پیامک می‌شود. فقط تیکت‌های همین حساب اینجاست.</p>
       @if($tab === 'support')
         <div class="ag-actions">
+          <a class="ag-btn ag-btn--on" href="{{ url('/account/license') }}">درخواست اکتیو لایسنس</a>
           <a class="ag-btn ag-btn--line" href="{{ url('/support') }}">صفحه پشتیبانی</a>
           <a class="ag-btn ag-btn--line" href="{{ url('/contact') }}">تماس</a>
         </div>
+        <div class="ag-note" style="margin:1rem 0">
+          برای فعال‌سازی نرم‌افزار، از «درخواست اکتیو لایسنس» فایل درخواست را بفرستید؛ بعد از بررسی شرکت، فایل نصب همین‌جا می‌آید.
+        </div>
+        <form class="ag-auth-form" method="post" action="{{ url('/account/tickets') }}" style="margin-top:.6rem">
+          @csrf
+          <input type="hidden" name="department" value="license">
+          <input type="hidden" name="priority" value="high">
+          <label>موضوع درخواست اکتیو
+            <input name="subject" required maxlength="160" value="درخواست اکتیو لایسنس">
+          </label>
+          <label>توضیح / مشخصات سیستم
+            <textarea name="body" required rows="3" maxlength="4000" placeholder="نام نرم‌افزار، نسخه، و مشخصات سیستم را بنویسید."></textarea>
+          </label>
+          <button class="ag-btn ag-btn--on" type="submit">ثبت درخواست اکتیو و پیامک</button>
+        </form>
       @endif
       @include('studio::ticket-list', ['tickets' => $tickets ?? [], 'base' => '/account/tickets', 'showOwner' => false])
       <form class="ag-auth-form" method="post" action="{{ url('/account/tickets') }}" style="margin-top:1rem">
@@ -182,7 +198,7 @@
         <label>دپارتمان
           <select name="department">
             @foreach(\App\Support\StudioStaffDesk::ticketDepartments() as $key => $label)
-              <option value="{{ $key }}">{{ $label }}</option>
+              <option value="{{ $key }}" @selected($tab === 'support' && $key === 'support')>{{ $label }}</option>
             @endforeach
           </select>
         </label>
@@ -197,6 +213,29 @@
         <label>متن<textarea name="body" required rows="4" maxlength="4000"></textarea></label>
         <button class="ag-btn ag-btn--on" type="submit">ثبت تیکت و ارسال پیامک</button>
       </form>
+    @endif
+
+    @if($tab === 'license')
+      <h2>درخواست اکتیو لایسنس</h2>
+      <p class="ag-lead">فایل درخواست را بفرستید. بعد از تأیید شرکت، فایل نصب برای دانلود همین‌جا می‌آید.</p>
+      <form class="ag-auth-form" method="post" action="{{ url('/account/license') }}" enctype="multipart/form-data">
+        @csrf
+        <label>فایل درخواست لایسنس<input type="file" name="request_file" required></label>
+        <button class="ag-btn ag-btn--on" type="submit">ارسال درخواست اکتیو</button>
+      </form>
+      <ul class="ag-list" style="margin-top:1rem">
+        @forelse(($licenses ?? []) as $row)
+          <li>
+            <b>{{ $row['id'] }}</b> — {{ ($row['status'] ?? '') === 'install_ready' ? 'فایل نصب آماده است' : 'منتظر فایل نصب' }}
+            @if(($row['status'] ?? '') === 'install_ready')
+              · <a href="{{ url('/account/files?license='.urlencode($row['id']).'&file=install') }}">دانلود فایل نصب</a>
+            @endif
+          </li>
+        @empty
+          <li>هنوز درخواست اکتیوی ندارید.</li>
+        @endforelse
+      </ul>
+      <p><a class="ag-btn ag-btn--line" href="{{ url('/account/support') }}">بازگشت به پشتیبانی</a></p>
     @endif
 
     @if($tab === 'wallet')
@@ -216,9 +255,22 @@
   </div>
 </section>
 <nav class="sd-tabbar" aria-label="منوی موبایل کارتابل مشتری">
-  @foreach($menu as $item)
+  @foreach(($mobileMenu ?? $menu) as $item)
     @php $on = rtrim($path, '/') === rtrim((string) $item['url'], '/'); @endphp
     <a class="{{ $on ? 'is-on' : '' }}" href="{{ url($item['url']) }}"><span>{{ $item['icon'] }}</span>{{ $item['label'] }}</a>
   @endforeach
 </nav>
+<style>
+.sd-tabbar{display:none}
+@media(max-width:760px){
+  .sd{padding-bottom:5rem}
+  .sd-nav{display:none}
+  .sd-table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+  .sd-tabbar{display:grid !important;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0c1020;border-top:1px solid rgba(255,255,255,.08);padding:.35rem .15rem calc(.4rem + env(safe-area-inset-bottom))}
+  .sd-tabbar a{display:flex;flex-direction:column;align-items:center;gap:.1rem;color:#c9d2ea;text-decoration:none;font-size:.62rem;font-weight:750}
+  .sd-tabbar a span{font-size:.9rem}
+  .sd-tabbar a.is-on{color:#fff}
+  .ag-auth-form label,.ag-auth-form input,.ag-auth-form select,.ag-auth-form textarea,.ag-auth-form button{font-size:.86rem}
+}
+</style>
 @endsection

@@ -250,6 +250,7 @@ class StudioCustomerDeskController
             'tab' => $tab,
             'title' => $title,
             'menu' => $pick(fn () => StudioCustomerDesk::menu(), []),
+            'mobileMenu' => $pick(fn () => StudioCustomerDesk::mobileMenu(), []),
             'offers' => $pick(fn () => array_merge(StudioOffers::software(), StudioOffers::design()), []),
             'shopOffers' => $pick(fn () => StudioPlugins::shopProducts(), []),
             'orders' => $pick(fn () => StudioPlugins::orders($uid), []),

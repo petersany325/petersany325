@@ -256,12 +256,16 @@
 .sd-rule{margin:.4rem 0 1rem;color:#c9d2ea;font-size:.86rem}
 .sd-calc{margin-top:.8rem;padding:.75rem .9rem;border-radius:14px;background:#101628;color:#eef2ff}
 .sd-table small{display:block;color:#9aa3b8;font-weight:600}
+.sd-tabbar{display:none}
 @media(max-width:760px){
   .sd{padding-bottom:5rem}
+  .sd-nav{display:none}
+  .sd-table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
   .sd-tabbar{display:grid !important;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0c1020;border-top:1px solid rgba(255,255,255,.08);padding:.35rem .15rem calc(.4rem + env(safe-area-inset-bottom))}
-  .sd-tabbar a{display:flex;flex-direction:column;align-items:center;gap:.1rem;color:#c9d2ea;text-decoration:none;font-size:.68rem;font-weight:750}
-  .sd-tabbar a span{font-size:.95rem}
+  .sd-tabbar a{display:flex;flex-direction:column;align-items:center;gap:.1rem;color:#c9d2ea;text-decoration:none;font-size:.62rem;font-weight:750}
+  .sd-tabbar a span{font-size:.9rem}
   .sd-tabbar a.is-on{color:#fff}
+  .ag-auth-form label,.ag-auth-form input,.ag-auth-form select,.ag-auth-form textarea,.ag-auth-form button{font-size:.86rem}
 }
 </style>
 <script>

@@ -238,6 +238,7 @@ class StudioStaffDesk
     {
         return [
             'support' => 'پشتیبانی',
+            'license' => 'اکتیو لایسنس',
             'sales' => 'فروش',
             'technical' => 'فنی',
         ];

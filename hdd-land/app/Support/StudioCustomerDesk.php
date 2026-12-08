@@ -18,10 +18,25 @@ class StudioCustomerDesk
             ['label' => 'فاکتورها', 'url' => '/account/invoices', 'icon' => '▤', 'match' => 'account/invoices'],
             ['label' => 'تیکت‌ها', 'url' => '/account/tickets', 'icon' => '✉', 'match' => 'account/tickets'],
             ['label' => 'پشتیبانی', 'url' => '/account/support', 'icon' => '?', 'match' => 'account/support'],
+            ['label' => 'لایسنس', 'url' => '/account/license', 'icon' => '🔑', 'match' => 'account/license'],
             ['label' => 'کیف پول', 'url' => '/account/wallet', 'icon' => '◈', 'match' => 'account/wallet'],
             ['label' => 'سریال‌ها', 'url' => '/account/serials', 'icon' => '☰', 'match' => 'account/serials'],
             ['label' => 'سبد خرید', 'url' => StudioPlugins::cartUrl(), 'icon' => '🛒', 'match' => 'cart'],
             ['label' => 'ورود', 'url' => '/auth/customer', 'icon' => '→', 'match' => 'auth/customer'],
         ];
+    }
+
+    /** @return list<array{label:string,url:string,icon:string,match:string}> */
+    public static function mobileMenu(): array
+    {
+        $want = ['account', 'account/buy', 'account/tickets', 'account/support', 'account/license'];
+        $out = [];
+        foreach (self::menu() as $item) {
+            if (in_array($item['match'], $want, true)) {
+                $out[] = $item;
+            }
+        }
+
+        return $out;
     }
 }

@@ -59,6 +59,7 @@ class AdminToolbar
 
         $new = array_values(array_filter([
             $can('products.create') ? ['label' => 'محصول جدید', 'url' => url('/admin/products/create')] : null,
+            $isAdmin ? ['label' => 'مدیر جدید', 'url' => url('/admin/staff/create?as=manager')] : null,
             $isAdmin ? ['label' => 'کارمند جدید', 'url' => url('/admin/staff/create')] : null,
             $can('site.page_builder') ? ['label' => 'صفحه جدید', 'url' => url('/admin/page-builder')] : null,
         ]));

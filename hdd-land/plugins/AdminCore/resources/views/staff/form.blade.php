@@ -1,19 +1,23 @@
 @extends('layouts.admin')
-@section('title', ($member ? 'ویرایش کارمند' : 'افزودن کارمند'))
+@section('title', ($member ? 'ویرایش کارمند' : (request('as') === 'manager' ? 'افزودن مدیر' : 'افزودن کارمند')))
 @section('content')
 <link rel="stylesheet" href="{{ asset('css/admin-settings.css') }}?v=1">
 @php
   $m = $member;
-  $perms = $m ? \Plugins\StaffHR\src\Support\StaffAcl::normalizePermissions($m->permissions ?? []) : [];
+  $asManager = ! $m && request('as') === 'manager';
+  $perms = $m ? \Plugins\StaffHR\src\Support\StaffAcl::normalizePermissions($m->permissions ?? []) : (
+    $asManager ? \Plugins\StaffHR\src\Support\StaffAcl::permissionsForRole('manager') : []
+  );
   $presetJson = json_encode(collect($rolePresets)->map(fn($v) => $v['permissions']), JSON_UNESCAPED_UNICODE);
   $depts = array_filter(array_map('trim', explode(',', (string) ($s['departments'] ?? ''))));
-  $curRole = old('role', $m->role ?? 'custom');
+  $curRole = old('role', $m->role ?? ($asManager ? 'manager' : 'custom'));
+  $pageTitle = $m ? 'ویرایش کارمند' : ($asManager ? 'افزودن مدیر' : 'افزودن کارمند');
 @endphp
 
 <div class="vb-page">
   <div class="vb-page-head">
-    <h1>{{ $m ? 'ویرایش کارمند' : 'افزودن کارمند' }}</h1>
-    <p>موبایل برای SMS ورود اجباری است · دسترسی‌ها با سوئیچ روشن/خاموش · لینک امن: <code dir="ltr">{{ $loginUrl ?? '' }}</code></p>
+    <h1>{{ $pageTitle }}</h1>
+    <p>{{ $asManager ? 'مدیر با دسترسی کامل پنل ساخته می‌شود.' : 'کارمند با نقش و سوئیچ دسترسی.' }} موبایل برای SMS ورود اجباری است · لینک امن: <code dir="ltr">{{ $loginUrl ?? '' }}</code></p>
   </div>
 
   @if($errors->any())
@@ -33,6 +37,7 @@
   <form method="post" action="{{ $m ? url('/admin/staff/'.$m->id) : url('/admin/staff') }}" class="panel" style="padding:1.2rem" id="staff-save-form">
     @csrf
     @if($m) @method('PUT') @endif
+    @if($asManager)<input type="hidden" name="as" value="manager">@endif
 
     <div class="form-2">
       <label>نام کامل<input name="name" value="{{ old('name', $m->name ?? '') }}" required></label>

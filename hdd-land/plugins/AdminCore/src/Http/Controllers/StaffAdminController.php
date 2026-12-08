@@ -47,9 +47,12 @@ class StaffAdminController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->bootStaff();
+        if ($request->input('as') === 'manager' && ! $request->filled('role')) {
+            $request->merge(['role' => 'manager']);
+        }
 
         return view('admin-core::staff.form', [
             'member' => null,
@@ -93,12 +96,18 @@ class StaffAdminController extends Controller
         $this->bootStaff();
         $s = StaffPlugin::settings();
         $data = $this->validated($request, true);
+        if ($request->input('as') === 'manager' && ($data['role'] === '' || $data['role'] === 'custom' || $data['role'] === null)) {
+            $data['role'] = 'manager';
+        }
         $data['role'] = $data['role'] ?: 'custom';
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->boolean('is_active', true);
         $data['can_see_profit'] = $request->boolean('can_see_profit');
 
         try {
             $user = $this->upsertUser($data, null);
+            if (($data['role'] ?? '') === 'manager' && ! $request->filled('permissions')) {
+                $request->merge(['permissions' => StaffAcl::permissionsForRole('manager')]);
+            }
             $perms = $this->resolvePermissions($request, (string) $data['role']);
 
             $row = [
@@ -137,8 +146,10 @@ class StaffAdminController extends Controller
             'role' => $data['role'],
         ]);
 
+        $madeManager = ($data['role'] ?? '') === 'manager' || $request->input('as') === 'manager';
+
         return redirect()->to(url('/admin/staff'))
-            ->with('success', 'کارمند ساخته شد. لینک امن ورود: '.StaffPlugin::loginUrl());
+            ->with('success', ($madeManager ? 'مدیر ساخته شد. ' : 'کارمند ساخته شد. ').'لینک امن ورود: '.StaffPlugin::loginUrl());
     }
 
     public function update(Request $request, int $id): RedirectResponse
