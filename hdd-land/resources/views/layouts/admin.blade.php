@@ -44,7 +44,7 @@
       .admin-main .hl-tog{margin:.2rem 0 !important;padding:.38rem .55rem !important;border-radius:8px !important}
       .admin-main .panel{border-radius:10px !important;box-shadow:none !important}
       .admin-main .table{font-size:.7rem !important}
-      body{--admin-ui-scale:.9}
+      body{--admin-ui-scale:.82}
       .adm-foot{font-size:.68rem}
       .adm-logout-btn,.adm-logout-block{font-size:.72rem;font-weight:500}
       .adm-nav[data-panel="site"] .adm-group[data-panel="shop"],

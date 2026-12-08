@@ -1,5 +1,5 @@
 /* Admin nav — vBulletin-style accordion */
-.admin-shell{display:grid;grid-template-columns:236px 1fr;min-height:100vh;font-size:calc(.92rem * var(--admin-ui-scale,.9))}
+.admin-shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh;font-size:calc(.86rem * var(--admin-ui-scale,.82))}
 .admin-side{
   background:linear-gradient(180deg,#141820 0%,#1a1f2a 100%);
   color:#e8eaed;
@@ -10,67 +10,67 @@
   scrollbar-width:thin
 }
 .admin-side .adm-brand{
-  display:flex;align-items:center;gap:.65rem;
-  padding:1.05rem 1rem;
+  display:flex;align-items:center;gap:.45rem;
+  padding:.55rem .65rem;
   border-bottom:1px solid rgba(255,255,255,.06);
   background:#10141c;
   position:sticky;top:0;z-index:2
 }
 .admin-side .adm-brand .brand-mark{
-  width:2rem;height:2rem;border-radius:8px;display:grid;place-items:center;
-  background:#e23d12;color:#fff;font-weight:800;font-size:.78rem
+  width:1.55rem;height:1.55rem;border-radius:6px;display:grid;place-items:center;
+  background:#e23d12;color:#fff;font-weight:800;font-size:.68rem
 }
-.admin-side .adm-brand strong{display:block;font-size:.95rem;font-weight:800}
-.admin-side .adm-brand span{display:block;font-size:.72rem;color:#8b93a3;font-weight:600}
+.admin-side .adm-brand strong{display:block;font-size:.8rem;font-weight:700}
+.admin-side .adm-brand span{display:block;font-size:.62rem;color:#8b93a3;font-weight:600}
 
-.adm-nav{padding:.55rem .55rem 1.25rem;flex:1}
-.adm-nav-search{display:flex;align-items:center;gap:.45rem;margin:.1rem .15rem .7rem;padding:.5rem .65rem;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.055)}
-.adm-nav-search span{color:#9aa3b2;font-size:1.1rem}
-.adm-nav-search input{width:100%;border:0!important;outline:0;background:transparent!important;color:#fff!important;font:inherit;font-size:.82rem;padding:0!important;box-shadow:none!important}
+.adm-nav{padding:.35rem .4rem .9rem;flex:1}
+.adm-nav-search{display:flex;align-items:center;gap:.35rem;margin:.05rem .1rem .45rem;padding:.3rem .45rem;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.055)}
+.adm-nav-search span{color:#9aa3b2;font-size:.85rem}
+.adm-nav-search input{width:100%;border:0!important;outline:0;background:transparent!important;color:#fff!important;font:inherit;font-size:.72rem;padding:0!important;box-shadow:none!important}
 .adm-nav-search input::placeholder{color:#7f8898}
-.adm-nav-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin:0 .15rem .7rem;padding:.3rem;background:#0f131b;border-radius:11px}
-.adm-nav-tabs button{border:0;border-radius:8px;background:transparent;color:#8f98a8;padding:.48rem .3rem;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}
+.adm-nav-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.2rem;margin:0 .1rem .45rem;padding:.2rem;background:#0f131b;border-radius:7px}
+.adm-nav-tabs button{border:0;border-radius:5px;background:transparent;color:#8f98a8;padding:.28rem .2rem;font:inherit;font-size:.64rem;font-weight:700;cursor:pointer}
 .adm-nav-tabs button:hover{color:#fff;background:rgba(255,255,255,.06)}
-.adm-nav-tabs button.active{color:#fff;background:#e23d12;box-shadow:0 4px 12px rgba(226,61,18,.25)}
+.adm-nav-tabs button.active{color:#fff;background:#e23d12;box-shadow:none}
 .adm-nav a.adm-dash{
-  display:flex;align-items:center;gap:.55rem;
-  padding:.62rem .75rem;border-radius:10px;margin-bottom:.35rem;
-  color:#c9ced8;font-weight:700;font-size:.9rem;text-decoration:none
+  display:flex;align-items:center;gap:.4rem;
+  padding:.35rem .5rem;border-radius:6px;margin-bottom:.2rem;
+  color:#c9ced8;font-weight:650;font-size:.76rem;text-decoration:none
 }
 .adm-nav a.adm-dash:hover,.adm-nav a.adm-dash.active{
   background:rgba(226,61,18,.18);color:#fff
 }
 
-.adm-group{margin-bottom:.28rem;border-radius:12px;overflow:hidden}
+.adm-group{margin-bottom:.12rem;border-radius:6px;overflow:hidden}
 .adm-group-head{
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;
-  padding:.4rem .55rem;border:0;background:rgba(255,255,255,.03);
-  color:#f0f2f5;font:inherit;font-weight:800;font-size:.72rem;cursor:pointer;
-  text-align:right;border-radius:10px
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:.35rem;
+  padding:.28rem .4rem;border:0;background:rgba(255,255,255,.03);
+  color:#f0f2f5;font:inherit;font-weight:700;font-size:.66rem;cursor:pointer;
+  text-align:right;border-radius:6px
 }
 .adm-group-head:hover{background:rgba(255,255,255,.07)}
 .adm-group.is-open > .adm-group-head{background:rgba(255,255,255,.08);color:#fff}
 .adm-group.is-active > .adm-group-head{
   background:linear-gradient(90deg,rgba(226,61,18,.22),rgba(226,61,18,.05));
-  color:#fff;box-shadow:inset -3px 0 0 #e23d12
+  color:#fff;box-shadow:inset -2px 0 0 #e23d12
 }
-.adm-group-head .g-ico{opacity:.9;width:1.15rem;text-align:center;font-size:.95rem}
+.adm-group-head .g-ico{opacity:.9;width:1rem;text-align:center;font-size:.78rem}
 .adm-group-head .g-title{flex:1}
 .adm-group-head .g-chev{
-  width:1.1rem;height:1.1rem;display:grid;place-items:center;
-  transition:transform .2s ease;color:#9aa3b2;font-size:.7rem
+  width:.95rem;height:.95rem;display:grid;place-items:center;
+  transition:transform .15s ease;color:#9aa3b2;font-size:.6rem
 }
 .adm-group.is-open > .adm-group-head .g-chev{transform:rotate(180deg);color:#e23d12}
 
 .adm-sub{
-  display:none;padding:.15rem 0 .35rem .15rem;
-  border-right:2px solid rgba(255,255,255,.06);margin:.1rem .35rem .2rem .55rem
+  display:none;padding:.08rem 0 .2rem .08rem;
+  border-right:1px solid rgba(255,255,255,.06);margin:.05rem .25rem .1rem .4rem
 }
 .adm-group.is-open > .adm-sub{display:block}
 .adm-sub a{
-  display:flex;align-items:center;gap:.45rem;
-  padding:.22rem .5rem;margin:0;border-radius:8px;
-  color:#a8b0bf;font-size:.7rem;font-weight:500;text-decoration:none;
+  display:flex;align-items:center;gap:.3rem;
+  padding:.16rem .38rem;margin:0;border-radius:5px;
+  color:#a8b0bf;font-size:.64rem;font-weight:500;text-decoration:none;line-height:1.25;
   background:transparent!important
 }
 .adm-sub a:hover{background:rgba(255,255,255,.06)!important;color:#fff}
