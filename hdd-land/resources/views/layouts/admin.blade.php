@@ -8,8 +8,8 @@
     <!-- ADMIN-MENU-V16-COMPACT-VB -->
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/shop.css') }}?v=43">
-    <link rel="stylesheet" href="{{ asset('css/admin-nav.css') }}?v=9">
-    <link rel="stylesheet" href="{{ asset('css/admin-settings.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/admin-nav.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/admin-settings.css') }}?v=3">
     <style>
       .admin-shell{grid-template-columns:248px 1fr}
       .admin-side{background:#070b18 !important;border-left:1px solid rgba(255,255,255,.06);color:#eef2ff;font-family:Vazirmatn,Tahoma,sans-serif}
