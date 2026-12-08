@@ -34,17 +34,9 @@ class SiteHostSplit
             return redirect()->to(url('/staff/desk'));
         }
 
-        if (! SiteHost::isShop($request) && ($path === '/account' || str_starts_with($path, '/account/'))) {
-            $loggedIn = false;
-            try {
-                $loggedIn = $request->user() !== null;
-            } catch (\Throwable) {
-                $loggedIn = false;
-            }
-            if (! $loggedIn) {
-                return redirect()->to(url('/auth/customer'))->with('error', 'برای کارتابل مشتری وارد شوید.');
-            }
-        }
+        // Do not gate /account here: this middleware may run before the session
+        // starts, so $request->user() is always null and logged-in customers get
+        // bounced to /auth/customer. StudioAccountBridge handles guests after auth.
 
         if (SiteHost::isSharedPath($path)) {
             return $next($request);

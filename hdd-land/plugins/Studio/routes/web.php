@@ -10,7 +10,7 @@ use Plugins\Studio\src\Http\Controllers\StudioCartController;
 use Plugins\Studio\src\Http\Controllers\StudioChatController;
 use Plugins\Studio\src\Http\Controllers\StudioCustomerDeskController;
 
-Route::get('/login', fn () => redirect()->to(url('/auth/customer')));
+Route::get('/login', fn () => redirect()->to(url('/auth/customer')))->name('login');
 Route::get('/staff', fn () => redirect()->to(url('/staff/desk')));
 Route::get('/register', fn () => redirect()->to(url('/auth/customer?tab=register')));
 
@@ -91,8 +91,9 @@ Route::get('/staff/desk/sms', [StudioStaffDeskController::class, 'sms'])->name('
 Route::post('/staff/desk/sell', [StudioStaffDeskController::class, 'storeSale'])->name('studio.staff.sell.save');
 
 Route::get('/account', [StudioCustomerDeskController::class, 'home'])->name('studio.account');
-Route::get('/account/{tab}', [StudioCustomerDeskController::class, 'home'])->where('tab', 'buy|sell|shop|orders|invoices|tickets|support|wallet|serials|prices');
+Route::get('/account/{tab}', [StudioCustomerDeskController::class, 'home'])->where('tab', 'buy|sell|shop|orders|invoices|tickets|support|wallet|serials|prices|license|files');
 Route::post('/account/tickets', [StudioCustomerDeskController::class, 'storeTicket'])->name('studio.account.tickets');
 Route::post('/account/support', [StudioCustomerDeskController::class, 'storeTicket'])->name('studio.account.support');
 Route::post('/account/sell', [StudioCustomerDeskController::class, 'storeSale'])->name('studio.account.sell');
 Route::post('/account/buy', [StudioCustomerDeskController::class, 'storeSale'])->name('studio.account.buy');
+Route::post('/account/license', [StudioCustomerDeskController::class, 'home'])->name('studio.account.license');
