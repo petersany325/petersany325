@@ -29,8 +29,20 @@
       <p>{{ $ticket['body'] ?? '' }}</p>
     </article>
     @foreach($replies as $reply)
-      <article class="tk-msg {{ !empty($reply['staff']) ? 'is-staff' : '' }}">
-        <header><b>{{ !empty($reply['staff']) ? 'پشتیبان' : 'مشتری' }} — {{ $reply['name'] ?? '' }}</b><time>{{ $reply['at'] ?? '' }}</time></header>
+      @continue(!empty($reply['private']) && $mode !== 'staff')
+      <article class="tk-msg {{ !empty($reply['staff']) ? 'is-staff' : '' }} {{ !empty($reply['private']) ? 'is-note' : '' }}">
+        <header>
+          <b>
+            @if(!empty($reply['private']))
+              یادداشت داخلی — {{ $reply['name'] ?? '' }}
+            @elseif(!empty($reply['staff']))
+              پشتیبان — {{ $reply['name'] ?? '' }}
+            @else
+              مشتری — {{ $reply['name'] ?? '' }}
+            @endif
+          </b>
+          <time>{{ $reply['at'] ?? '' }}</time>
+        </header>
         <p>{{ $reply['body'] ?? '' }}</p>
       </article>
     @endforeach
@@ -40,9 +52,12 @@
     @endif
     <form class="ag-auth-form" method="post" action="{{ $replyUrl }}" enctype="multipart/form-data" style="margin-top:1rem">
       @csrf
-      <label>پاسخ<textarea name="body" required rows="4" maxlength="4000"></textarea></label>
+      <label>{{ $mode === 'staff' ? 'پاسخ یا یادداشت' : 'پاسخ' }}<textarea name="body" required rows="4" maxlength="4000"></textarea></label>
       <label>پیوست سند<input type="file" name="attachment"></label>
-      <button class="ag-btn ag-btn--on" type="submit">ارسال پاسخ و پیامک</button>
+      @if($mode === 'staff')
+        <label class="tk-private"><input type="checkbox" name="private" value="1"> یادداشت داخلی (فقط کارمندان؛ بدون پیامک و بدون نمایش به مشتری)</label>
+      @endif
+      <button class="ag-btn ag-btn--on" type="submit">{{ $mode === 'staff' ? 'ثبت پاسخ' : 'ارسال پاسخ و پیامک' }}</button>
     </form>
 
     @if($mode === 'staff')
@@ -71,6 +86,8 @@
 .tk-msg header{display:flex;justify-content:space-between;gap:.6rem;color:#9aa3c7;font-size:.8rem;margin-bottom:.4rem}
 .tk-msg p{margin:0;white-space:pre-wrap;line-height:1.8}
 .tk-msg.is-staff{border-color:rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
+.tk-msg.is-note{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.12)}
+.tk-private{display:flex;gap:.45rem;align-items:center;color:#c9d2ea;font-size:.86rem}
 .tk-status{display:flex;gap:.6rem;align-items:end;margin-top:1rem}
 .tk-status select,.tk-msg textarea{font:inherit}
 .tk-status select{border-radius:10px;padding:.45rem .6rem;background:#0c1224;color:#fff;border:1px solid rgba(255,255,255,.12)}

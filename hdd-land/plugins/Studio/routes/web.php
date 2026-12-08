@@ -85,6 +85,8 @@ Route::post('/staff/desk/tickets/{id}/reply', [StudioStaffDeskController::class,
 Route::post('/staff/desk/tickets/{id}/status', [StudioStaffDeskController::class, 'statusTicket'])->name('studio.staff.tickets.status');
 Route::get('/staff/desk/tickets', [StudioStaffDeskController::class, 'tickets'])->name('studio.staff.tickets');
 Route::post('/staff/desk/tickets', [StudioStaffDeskController::class, 'storeTicket'])->name('studio.staff.tickets.save');
+Route::get('/staff/desk/users/{id}', [StudioStaffDeskController::class, 'showUser'])->name('studio.staff.users.show')->whereNumber('id');
+Route::get('/staff/desk/users', [StudioStaffDeskController::class, 'users'])->name('studio.staff.users');
 Route::get('/staff/desk/sms', [StudioStaffDeskController::class, 'sms'])->name('studio.staff.sms');
 Route::post('/staff/desk/sell', [StudioStaffDeskController::class, 'storeSale'])->name('studio.staff.sell.save');
 

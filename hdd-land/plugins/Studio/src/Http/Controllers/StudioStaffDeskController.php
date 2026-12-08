@@ -55,6 +55,52 @@ class StudioStaffDeskController
         return $this->screen('tickets', 'تیکت‌ها');
     }
 
+    public function users(): View|RedirectResponse
+    {
+        return $this->screen('users', 'جستجوی کاربر');
+    }
+
+    public function showUser(int $id): View|RedirectResponse
+    {
+        $gate = $this->guard();
+        if ($gate instanceof RedirectResponse) {
+            return $gate;
+        }
+        $profile = StudioStaffDesk::findUser($id);
+        if ($profile === null) {
+            return redirect()->to(url('/staff/desk/users'))->with('error', 'این کاربر پیدا نشد.');
+        }
+        StudioPlugin::ensureBooted();
+
+        return view('studio::staff-desk', [
+            'tab' => 'user',
+            'title' => 'پروفایل '.$profile['name'],
+            'menu' => StudioStaffDesk::menu(),
+            'mobileMenu' => StudioStaffDesk::mobileMenu(),
+            'profile' => $profile,
+            'profileTickets' => StudioStaffDesk::ticketsFor((int) $profile['id'], false),
+            'profilePurchases' => class_exists(\App\Support\StudioWorkflow::class)
+                ? \App\Support\StudioWorkflow::purchasesFor((int) $profile['id'], false)
+                : [],
+            'profileLicenses' => class_exists(\App\Support\StudioWorkflow::class)
+                ? \App\Support\StudioWorkflow::licensesFor((int) $profile['id'], false)
+                : [],
+            'userQuery' => '',
+            'userHits' => [],
+            'offers' => [],
+            'selected' => '',
+            'isAdmin' => Auth::user() && method_exists(Auth::user(), 'isAdmin') && Auth::user()->isAdmin(),
+            'designOffers' => [],
+            'sales' => [],
+            'tickets' => [],
+            'reps' => [],
+            'balance' => StudioStaffDesk::balance((int) (Auth::id() ?? 0)),
+            'gateways' => StudioPay::gateways(),
+            'sms' => [],
+            'user' => Auth::user(),
+        ]);
+    }
+
     public function sms(): View|RedirectResponse
     {
         return $this->screen('sms', 'پیامک کارتابل');
@@ -122,6 +168,7 @@ class StudioStaffDeskController
         if (mb_strlen($body) < 2) {
             return back()->with('error', 'متن پاسخ را بنویسید.');
         }
+        $private = $request->boolean('private');
         $upload = $request->file('attachment');
         if ($upload && $upload->isValid()) {
             $stored = \App\Support\StudioWorkflow::storeUpload($upload, 'ticket-'.$id);
@@ -130,15 +177,18 @@ class StudioStaffDeskController
             }
         }
         $user = Auth::user();
-        $saved = StudioStaffDesk::replyTicket($id, (int) ($user->id ?? 0), (string) ($user->name ?? 'پشتیبان'), true, $body);
+        $saved = StudioStaffDesk::replyTicket($id, (int) ($user->id ?? 0), (string) ($user->name ?? 'پشتیبان'), true, $body, $private);
         if ($saved === null) {
             return redirect()->to(url('/staff/desk/tickets'))->with('error', 'این تیکت پیدا نشد.');
         }
-        if (class_exists(StudioNotify::class)) {
+        if (! $private && class_exists(StudioNotify::class)) {
             StudioNotify::ticketReply($saved, true, $body);
         }
 
-        return redirect()->to(url('/staff/desk/tickets/'.rawurlencode($id)))->with('success', 'پاسخ ثبت شد و پیامک برای مشتری ارسال می‌شود.');
+        return redirect()->to(url('/staff/desk/tickets/'.rawurlencode($id)))->with(
+            'success',
+            $private ? 'یادداشت داخلی فقط برای کارمندان ذخیره شد.' : 'پاسخ ثبت شد و پیامک برای مشتری ارسال می‌شود.'
+        );
     }
 
     public function statusTicket(Request $request, string $id): RedirectResponse
@@ -234,6 +284,9 @@ class StudioStaffDeskController
             $offers[] = $row;
         }
 
+        $userQuery = trim((string) request('q', ''));
+        $userHits = $tab === 'users' ? StudioStaffDesk::searchUsers($userQuery) : [];
+
         return view('studio::staff-desk', [
             'tab' => $tab,
             'title' => $title,
@@ -252,6 +305,12 @@ class StudioStaffDeskController
             'gateways' => StudioPay::gateways(),
             'sms' => $sms,
             'user' => $user,
+            'userQuery' => $userQuery,
+            'userHits' => $userHits,
+            'profile' => null,
+            'profileTickets' => [],
+            'profilePurchases' => [],
+            'profileLicenses' => [],
         ]);
     }
 

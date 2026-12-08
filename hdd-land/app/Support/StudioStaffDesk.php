@@ -57,6 +57,7 @@ class StudioStaffDesk
             ['label' => 'فاکتورها', 'url' => '/staff/desk/invoices', 'icon' => '▤', 'match' => 'staff/desk/invoices'],
             ['label' => 'لیست نمایندگان', 'url' => '/staff/desk/reps', 'icon' => '☺', 'match' => 'staff/desk/reps'],
             ['label' => 'تیکت‌ها', 'url' => '/staff/desk/tickets', 'icon' => '✉', 'match' => 'staff/desk/tickets'],
+            ['label' => 'جستجوی کاربر', 'url' => '/staff/desk/users', 'icon' => '⌕', 'match' => 'staff/desk/users'],
             ['label' => 'پیامک', 'url' => '/staff/desk/sms', 'icon' => '☎', 'match' => 'staff/desk/sms'],
             ['label' => 'پشتیبانی', 'url' => '/support', 'icon' => '?', 'match' => 'support'],
             ['label' => 'پنل ورود', 'url' => '/auth/staff', 'icon' => '→', 'match' => 'auth/staff'],
@@ -66,7 +67,7 @@ class StudioStaffDesk
     /** @return list<array{label:string,url:string,icon:string,match:string}> */
     public static function mobileMenu(): array
     {
-        $want = ['staff/desk', 'staff/desk/sell', 'staff/desk/prices', 'staff/desk/invoices', 'staff/desk/tickets'];
+        $want = ['staff/desk', 'staff/desk/sell', 'staff/desk/users', 'staff/desk/invoices', 'staff/desk/tickets'];
         $out = [];
         foreach (self::menu() as $item) {
             if (in_array($item['match'], $want, true)) {
@@ -306,12 +307,13 @@ class StudioStaffDesk
     }
 
     /** @return array<string, mixed>|null */
-    public static function replyTicket(string $id, int $userId, string $name, bool $staff, string $body): ?array
+    public static function replyTicket(string $id, int $userId, string $name, bool $staff, string $body, bool $private = false): ?array
     {
         $body = trim($body);
         if ($body === '') {
             return null;
         }
+        $private = $staff && $private;
         $state = self::state();
         $now = date('c');
         foreach ($state['tickets'] as $i => $row) {
@@ -324,11 +326,14 @@ class StudioStaffDesk
                 'user_id' => $userId,
                 'name' => mb_substr($name, 0, 80),
                 'staff' => $staff,
+                'private' => $private,
                 'body' => mb_substr($body, 0, 4000),
             ];
             $row['replies'] = $replies;
             $row['updated_at'] = $now;
-            $row['status'] = $staff ? 'answered' : 'customer-reply';
+            if (! $private) {
+                $row['status'] = $staff ? 'answered' : 'customer-reply';
+            }
             $state['tickets'][$i] = $row;
             self::save($state);
 
@@ -336,6 +341,89 @@ class StudioStaffDesk
         }
 
         return null;
+    }
+
+    /**
+     * Search registered customers by name, phone, or email.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function searchUsers(string $query, int $limit = 40): array
+    {
+        $query = trim($query);
+        if ($query === '' || mb_strlen($query) < 2) {
+            return [];
+        }
+        $limit = max(1, min(80, $limit));
+        $digits = preg_replace('/\D+/', '', $query) ?? '';
+        $rows = [];
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('users')) {
+                return [];
+            }
+            $q = \Illuminate\Support\Facades\DB::table('users');
+            $q->where(function ($inner) use ($query, $digits) {
+                $inner->where('name', 'like', '%'.$query.'%')
+                    ->orWhere('email', 'like', '%'.$query.'%')
+                    ->orWhere('username', 'like', '%'.$query.'%');
+                if ($digits !== '') {
+                    $inner->orWhere('phone', 'like', '%'.$digits.'%');
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'last_name')) {
+                    $inner->orWhere('last_name', 'like', '%'.$query.'%');
+                }
+            });
+            if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'role')) {
+                $q->where(function ($inner) {
+                    $inner->whereNull('role')
+                        ->orWhereNotIn('role', ['admin', 'staff']);
+                });
+            }
+            foreach ($q->orderByDesc('id')->limit($limit)->get() as $row) {
+                $rows[] = [
+                    'id' => (int) ($row->id ?? 0),
+                    'name' => trim((string) ($row->name ?? '').' '.(string) ($row->last_name ?? '')),
+                    'phone' => (string) ($row->phone ?? ''),
+                    'email' => (string) ($row->email ?? ''),
+                    'username' => (string) ($row->username ?? ''),
+                    'created_at' => (string) ($row->created_at ?? ''),
+                ];
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return $rows;
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function findUser(int $userId): ?array
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('users')) {
+                return null;
+            }
+            $row = \Illuminate\Support\Facades\DB::table('users')->where('id', $userId)->first();
+            if (! $row) {
+                return null;
+            }
+
+            return [
+                'id' => (int) ($row->id ?? 0),
+                'name' => trim((string) ($row->name ?? '').' '.(string) ($row->last_name ?? '')),
+                'phone' => (string) ($row->phone ?? ''),
+                'email' => (string) ($row->email ?? ''),
+                'username' => (string) ($row->username ?? ''),
+                'city' => (string) ($row->city ?? ''),
+                'address' => (string) ($row->address ?? ''),
+                'created_at' => (string) ($row->created_at ?? ''),
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** @return array<string, mixed>|null */

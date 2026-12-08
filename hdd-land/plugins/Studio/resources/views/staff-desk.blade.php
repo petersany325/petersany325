@@ -31,8 +31,89 @@
         <a class="ag-card" href="{{ url('/staff/desk/buy') }}"><div><b>خرید</b><p>نرم‌افزار حسابداری و بقیه نسخه‌ها را ببینید.</p></div></a>
         <a class="ag-card" href="{{ url('/staff/desk/sell') }}"><div><b>فروش</b><p>فروش بزنید؛ فاکتور و سهم ثبت می‌شود.</p></div></a>
         <a class="ag-card" href="{{ url('/staff/desk/tickets') }}"><div><b>تیکت‌ها</b><p>تیکت باز است و به پیامک وصل است.</p></div></a>
+        <a class="ag-card" href="{{ url('/staff/desk/users') }}"><div><b>جستجوی کاربر</b><p>نام، موبایل یا ایمیل؛ پروفایل و تیکت‌ها.</p></div></a>
         <a class="ag-card" href="{{ url('/staff/desk/prices') }}"><div><b>قیمت‌های فروش</b><p>قیمت و درصد سهم هر نرم‌افزار.</p></div></a>
       </div>
+    @endif
+
+    @if($tab === 'users')
+      <form class="ag-auth-form" method="get" action="{{ url('/staff/desk/users') }}" style="margin-bottom:1rem">
+        <label>جستجو با نام، موبایل یا ایمیل
+          <input type="search" name="q" value="{{ $userQuery ?? '' }}" required minlength="2" maxlength="80" placeholder="مثلاً علی احمدی یا ۰۹۱…">
+        </label>
+        <button class="ag-btn ag-btn--on" type="submit">جستجو</button>
+      </form>
+      <div class="sd-table-wrap">
+        <table class="sd-table">
+          <thead><tr><th>نام</th><th>موبایل</th><th>ایمیل</th><th>پروفایل</th></tr></thead>
+          <tbody>
+            @forelse(($userHits ?? []) as $hit)
+              <tr>
+                <td>{{ $hit['name'] ?: '—' }}</td>
+                <td dir="ltr">{{ $hit['phone'] ?: '—' }}</td>
+                <td dir="ltr">{{ $hit['email'] ?: '—' }}</td>
+                <td><a href="{{ url('/staff/desk/users/'.(int)$hit['id']) }}">باز کردن</a></td>
+              </tr>
+            @empty
+              <tr><td colspan="4">{{ ($userQuery ?? '') !== '' ? 'نتیجه‌ای پیدا نشد.' : 'حداقل دو حرف بنویسید و جستجو کنید.' }}</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    @endif
+
+    @if($tab === 'user' && !empty($profile))
+      <p class="ag-lead">تنظیمات کاربری و همه تیکت‌های این مشتری.</p>
+      <div class="sd-table-wrap">
+        <table class="sd-table">
+          <tbody>
+            <tr><th>نام</th><td>{{ $profile['name'] ?: '—' }}</td></tr>
+            <tr><th>موبایل</th><td dir="ltr">{{ $profile['phone'] ?: '—' }}</td></tr>
+            <tr><th>ایمیل</th><td dir="ltr">{{ $profile['email'] ?: '—' }}</td></tr>
+            <tr><th>شهر</th><td>{{ $profile['city'] ?: '—' }}</td></tr>
+            <tr><th>آدرس</th><td>{{ $profile['address'] ?: '—' }}</td></tr>
+            <tr><th>تاریخ ثبت</th><td>{{ $profile['created_at'] ?: '—' }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>تیکت‌های این کاربر</h2>
+      @include('studio::ticket-list', ['tickets' => $profileTickets ?? [], 'base' => '/staff/desk/tickets', 'showOwner' => false])
+      <h2>خریدها</h2>
+      <div class="sd-table-wrap">
+        <table class="sd-table">
+          <thead><tr><th>شناسه</th><th>محصول</th><th>وضعیت</th><th>مبلغ</th></tr></thead>
+          <tbody>
+            @forelse(($profilePurchases ?? []) as $row)
+              <tr>
+                <td>{{ $row['id'] ?? '' }}</td>
+                <td>{{ $row['title'] ?? '' }}</td>
+                <td>{{ $row['status'] ?? '' }}</td>
+                <td>{{ number_format((int)($row['amount'] ?? 0)) }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="4">خریدی ثبت نشده.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+      <h2>لایسنس‌ها</h2>
+      <div class="sd-table-wrap">
+        <table class="sd-table">
+          <thead><tr><th>شناسه</th><th>وضعیت</th><th>فایل</th></tr></thead>
+          <tbody>
+            @forelse(($profileLicenses ?? []) as $row)
+              <tr>
+                <td>{{ $row['id'] ?? '' }}</td>
+                <td>{{ $row['status'] ?? '' }}</td>
+                <td>{{ !empty($row['install_file']) ? 'نصب آماده' : (!empty($row['request_file']) ? 'درخواست رسیده' : '—') }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="3">درخواست لایسنسی نیست.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+      <p><a class="ag-btn ag-btn--line" href="{{ url('/staff/desk/users') }}">بازگشت به جستجو</a></p>
     @endif
 
     @if(in_array($tab, ['buy','sell','prices'], true))
