@@ -122,26 +122,31 @@ class StudioAgents
     }
 
     /**
-     * Digits for tel:/wa.me — Persian/Arabic digits, 0098/98/+98, trunk 0.
-     * tel: returns national form with leading 0; WhatsApp returns 98… without trunk 0.
+     * Digits for tel:/wa.me — Persian/Arabic digits, 0098/098/98/+98, trunk 0.
+     * tel: national with leading 0; WhatsApp: 98… without trunk 0 (never 9898…).
      */
     public static function linkDigits(string $raw, bool $whatsapp = false): string
     {
         $map = ['۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
             '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
-        $s = strtr(trim($raw), $map);
-        $s = preg_replace('/[^\d+]/', '', $s) ?? '';
-        $s = ltrim($s, '+');
-        $digits = preg_replace('/\D+/', '', $s) ?? '';
+        $digits = preg_replace('/\D+/', '', strtr(trim($raw), $map)) ?? '';
         if ($digits === '') {
             return '';
         }
-        if (str_starts_with($digits, '0098')) {
-            $digits = substr($digits, 4);
-        } elseif (str_starts_with($digits, '98') && strlen($digits) >= 12) {
+        while (str_starts_with($digits, '00')) {
             $digits = substr($digits, 2);
         }
-        // National form with trunk 0 (mobile 09… or landline 0…).
+        // 0989… → drop the extra trunk 0 before country code.
+        if (str_starts_with($digits, '098') && strlen($digits) >= 13) {
+            $digits = substr($digits, 1);
+        }
+        if (str_starts_with($digits, '98') && strlen($digits) >= 12) {
+            $digits = substr($digits, 2);
+        }
+        // Still looking like country+national without trunk? strip again once.
+        if (str_starts_with($digits, '98') && strlen($digits) >= 12) {
+            $digits = substr($digits, 2);
+        }
         if (! str_starts_with($digits, '0')) {
             $digits = '0'.$digits;
         }
@@ -149,6 +154,9 @@ class StudioAgents
             $national = ltrim($digits, '0');
             if ($national === '') {
                 return '';
+            }
+            if (str_starts_with($national, '98') && strlen($national) >= 12) {
+                $national = substr($national, 2);
             }
 
             return '98'.$national;
