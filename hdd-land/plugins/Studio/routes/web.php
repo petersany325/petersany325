@@ -5,6 +5,7 @@ use Plugins\Studio\src\Http\Controllers\StudioAuthController;
 use Plugins\Studio\src\Http\Controllers\StudioController;
 use Plugins\Studio\src\Http\Controllers\StudioPayController;
 use Plugins\Studio\src\Http\Controllers\StudioStaffDeskController;
+use Plugins\Studio\src\Http\Controllers\StudioManagerDeskController;
 use Plugins\Studio\src\Http\Controllers\StudioSupportController;
 use Plugins\Studio\src\Http\Controllers\StudioCartController;
 use Plugins\Studio\src\Http\Controllers\StudioChatController;
@@ -31,6 +32,9 @@ Route::post('/studio-webapp/dismiss', [StudioController::class, 'dismissBanner']
 Route::get('/design', [StudioController::class, 'design'])->name('studio.design');
 Route::post('/design/lead', [StudioController::class, 'designLead'])->name('studio.design.lead');
 Route::post('/chat/ask', [StudioChatController::class, 'ask'])->name('studio.chat.ask');
+Route::post('/chat/manager/start', [StudioChatController::class, 'startManager'])->name('studio.chat.manager.start');
+Route::post('/chat/manager/message', [StudioChatController::class, 'messageManager'])->name('studio.chat.manager.message');
+Route::get('/chat/manager/poll', [StudioChatController::class, 'pollManager'])->name('studio.chat.manager.poll');
 Route::get('/design/{slug}', [StudioController::class, 'designService'])->name('studio.design.service');
 Route::get('/about', [StudioController::class, 'about'])->name('studio.about');
 Route::get('/ai', [StudioController::class, 'ai'])->name('studio.ai');
@@ -89,6 +93,24 @@ Route::get('/staff/desk/users/{id}', [StudioStaffDeskController::class, 'showUse
 Route::get('/staff/desk/users', [StudioStaffDeskController::class, 'users'])->name('studio.staff.users');
 Route::get('/staff/desk/sms', [StudioStaffDeskController::class, 'sms'])->name('studio.staff.sms');
 Route::post('/staff/desk/sell', [StudioStaffDeskController::class, 'storeSale'])->name('studio.staff.sell.save');
+
+Route::get('/manager', fn () => redirect()->to(url('/manager/desk')));
+Route::get('/manager/desk', [StudioManagerDeskController::class, 'home'])->name('studio.manager.desk');
+Route::get('/manager/desk/tickets/{id}', [StudioManagerDeskController::class, 'showTicket'])->name('studio.manager.tickets.show');
+Route::post('/manager/desk/tickets/{id}/reply', [StudioManagerDeskController::class, 'replyTicket'])->name('studio.manager.tickets.reply');
+Route::post('/manager/desk/tickets/{id}/status', [StudioManagerDeskController::class, 'statusTicket'])->name('studio.manager.tickets.status');
+Route::get('/manager/desk/tickets', [StudioManagerDeskController::class, 'tickets'])->name('studio.manager.tickets');
+Route::get('/manager/desk/orders', [StudioManagerDeskController::class, 'orders'])->name('studio.manager.orders');
+Route::post('/manager/desk/orders/approve', [StudioManagerDeskController::class, 'approveOrder'])->name('studio.manager.orders.approve');
+Route::get('/manager/desk/licenses', [StudioManagerDeskController::class, 'licenses'])->name('studio.manager.licenses');
+Route::post('/manager/desk/licenses/install', [StudioManagerDeskController::class, 'installLicense'])->name('studio.manager.licenses.install');
+Route::get('/manager/desk/support/{id}', [StudioManagerDeskController::class, 'showUser'])->name('studio.manager.support.show')->whereNumber('id');
+Route::get('/manager/desk/support', [StudioManagerDeskController::class, 'support'])->name('studio.manager.support');
+Route::get('/manager/desk/chat/{id}/poll', [StudioManagerDeskController::class, 'pollChat'])->name('studio.manager.chat.poll');
+Route::post('/manager/desk/chat/{id}/reply', [StudioManagerDeskController::class, 'replyChat'])->name('studio.manager.chat.reply');
+Route::post('/manager/desk/chat/{id}/close', [StudioManagerDeskController::class, 'closeChat'])->name('studio.manager.chat.close');
+Route::get('/manager/desk/chat/{id}', [StudioManagerDeskController::class, 'showChat'])->name('studio.manager.chat.show');
+Route::get('/manager/desk/chat', [StudioManagerDeskController::class, 'chat'])->name('studio.manager.chat');
 
 Route::get('/account', [StudioCustomerDeskController::class, 'home'])->name('studio.account');
 Route::get('/account/{tab}', [StudioCustomerDeskController::class, 'home'])->where('tab', 'buy|sell|shop|orders|invoices|tickets|support|wallet|serials|prices|license|files');

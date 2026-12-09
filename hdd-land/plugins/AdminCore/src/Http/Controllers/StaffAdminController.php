@@ -104,6 +104,14 @@ class StaffAdminController extends Controller
         $data['can_see_profit'] = $request->boolean('can_see_profit');
 
         try {
+            $makingManager = ($data['role'] ?? '') === 'manager' || $request->input('as') === 'manager';
+            if ($makingManager && class_exists(\App\Support\StudioManagerDesk::class)
+                && ! \App\Support\StudioManagerDesk::canAddManager()) {
+                return back()->withInput()->with(
+                    'error',
+                    'سقف مدیران عملیات پر است (حداکثر '.\App\Support\StudioManagerDesk::MANAGER_CAP.' نفر).'
+                );
+            }
             $user = $this->upsertUser($data, null);
             if (($data['role'] ?? '') === 'manager' && ! $request->filled('permissions')) {
                 $request->merge(['permissions' => StaffAcl::permissionsForRole('manager')]);

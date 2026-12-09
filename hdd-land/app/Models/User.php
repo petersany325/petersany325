@@ -72,6 +72,18 @@ class User extends Authenticatable
         }
     }
 
+    public function isManager(): bool
+    {
+        if ($this->isAdmin()) {
+            return false;
+        }
+        $staff = $this->staffMember();
+
+        return $staff
+            && ! empty($staff->is_active)
+            && (string) ($staff->role ?? '') === 'manager';
+    }
+
     public function hasStaffPermission(string $permission): bool
     {
         if ($this->isAdmin()) {

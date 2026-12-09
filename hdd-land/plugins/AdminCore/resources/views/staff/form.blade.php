@@ -17,7 +17,7 @@
 <div class="vb-page">
   <div class="vb-page-head">
     <h1>{{ $pageTitle }}</h1>
-    <p>{{ $asManager ? 'مدیر با دسترسی کامل پنل ساخته می‌شود.' : 'کارمند با نقش و سوئیچ دسترسی.' }} موبایل برای SMS ورود اجباری است · لینک امن: <code dir="ltr">{{ $loginUrl ?? '' }}</code></p>
+    <p>{{ $asManager ? 'مدیر عملیات: تیکت، سفارش، لایسنس، پشتیبانی و چت — بدون دسترسی خراب‌کردن تنظیمات سایت. سقف '.(\App\Support\StudioManagerDesk::MANAGER_CAP).' مدیر. کارتابل: /manager/desk' : 'کارمند با نقش و سوئیچ دسترسی.' }} موبایل برای SMS ورود اجباری است · لینک امن: <code dir="ltr">{{ $loginUrl ?? '' }}</code></p>
   </div>
 
   @if($errors->any())
