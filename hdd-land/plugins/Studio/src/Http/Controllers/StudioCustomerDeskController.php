@@ -155,7 +155,11 @@ class StudioCustomerDeskController
             return $gate;
         }
         $sku = trim((string) $request->input('sku', ''));
-        $offer = StudioOffers::find($sku) ?? StudioPlugins::shopOffer($sku);
+        // Customer cabinet sells software/design only — never shop hardware (HDD, box, …).
+        if (str_starts_with($sku, 'shop-')) {
+            return back()->with('error', 'فروش سخت‌افزار در کارتابل مشتری فعال نیست. فقط نرم‌افزار و طراحی سایت.');
+        }
+        $offer = StudioOffers::find($sku);
         if ($offer === null) {
             return back()->with('error', 'این مورد در فهرست خرید نیست.');
         }
@@ -252,7 +256,7 @@ class StudioCustomerDeskController
             'menu' => $pick(fn () => StudioCustomerDesk::menu(), []),
             'mobileMenu' => $pick(fn () => StudioCustomerDesk::mobileMenu(), []),
             'offers' => $pick(fn () => array_merge(StudioOffers::software(), StudioOffers::design()), []),
-            'shopOffers' => $pick(fn () => StudioPlugins::shopProducts(), []),
+            'shopOffers' => [],
             'orders' => $pick(fn () => StudioPlugins::orders($uid), []),
             'invoices' => $pick(fn () => StudioPlugins::invoices($uid), []),
             'tickets' => $pick(fn () => StudioPlugins::tickets($uid), []),

@@ -23,7 +23,7 @@
 
     @if($tab === 'home')
       <div class="ag-cards ag-cards--dense">
-        <a class="ag-card" href="{{ url('/account/buy') }}"><div><b>خرید</b><p>نرم‌افزار، طراحی سایت و محصولات فروشگاه.</p></div></a>
+        <a class="ag-card" href="{{ url('/account/buy') }}"><div><b>خرید</b><p>نرم‌افزار حسابداری، طراحی سایت و خدمات وب.</p></div></a>
         <a class="ag-card" href="{{ url('/account/sell') }}"><div><b>فروش / سفارش</b><p>ثبت سفارش و وصل به درگاه زرین‌پال یا ملی.</p></div></a>
         <a class="ag-card" href="{{ url('/account/tickets') }}"><div><b>تیکت</b><p>{{ !empty($ticketsReady) ? 'افزونه تیکت وصل است.' : 'تیکت داخلی فعال است.' }}</p></div></a>
         <a class="ag-card" href="{{ url('/account/support') }}"><div><b>پشتیبانی</b><p>فرم پیام و راه‌های تماس.</p></div></a>
@@ -68,6 +68,7 @@
 
     @if(in_array($tab, ['buy','sell','prices'], true))
       <h2>نرم‌افزار و طراحی سایت</h2>
+      <p class="ag-lead">فقط نرم‌افزار، حسابداری و طراحی سایت — محصولات سخت‌افزاری (هارد، باکس و …) در این کارتابل نیست.</p>
       <div class="sd-table-wrap">
         <table class="sd-table">
           <thead><tr><th>عنوان</th><th>قیمت</th><th>عمل</th></tr></thead>
@@ -78,39 +79,21 @@
                 <td>{{ $row['price_label'] }}</td>
                 <td>
                   <a href="{{ url($row['url']) }}">معرفی</a>
-                  · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  @if(!empty($row['sell_url']))
+                    · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  @endif
                 </td>
               </tr>
             @endforeach
           </tbody>
         </table>
       </div>
-      @if(($shopOffers ?? []) !== [])
-        <h2 style="margin-top:1.2rem">محصولات فروشگاه</h2>
-        <div class="sd-table-wrap">
-          <table class="sd-table">
-            <thead><tr><th>محصول</th><th>قیمت</th><th>عمل</th></tr></thead>
-            <tbody>
-              @foreach($shopOffers as $row)
-                <tr>
-                  <td>{{ $row['title'] }}</td>
-                  <td>{{ $row['price_label'] }}</td>
-                  <td><a href="{{ url($row['sell_url']) }}">خرید</a></td>
-                </tr>
-              @endforeach
-            </tbody>
-          </table>
-        </div>
-      @endif
       @if($tab === 'sell')
         <form class="ag-auth-form" method="post" action="{{ url('/account/sell') }}" style="margin-top:1rem">
           @csrf
           <label>مورد
             <select name="sku" required>
               @foreach(($offers ?? []) as $row)
-                <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>
-              @endforeach
-              @foreach(($shopOffers ?? []) as $row)
                 <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>
               @endforeach
             </select>

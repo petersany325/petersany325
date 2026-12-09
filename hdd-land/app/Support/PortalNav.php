@@ -94,12 +94,10 @@ class PortalNav
             [
                 'title' => 'خرید و سفارش‌ها',
                 'items' => [
-                    ['label' => 'خرید محصول', 'url' => '/account/shop', 'match' => 'account/shop', 'icon' => '◎'],
+                    ['label' => 'خرید نرم‌افزار و سایت', 'url' => '/account/buy', 'match' => 'account/buy', 'icon' => '◎'],
                     ['label' => 'سفارش‌های من', 'url' => '/account/orders', 'match' => 'account/orders', 'icon' => '▣'],
                     ['label' => 'فاکتورها', 'url' => '/account/invoices', 'match' => 'account/invoices', 'icon' => '▤'],
-                    ['label' => 'پیش‌خرید', 'url' => '/account/preorders', 'match' => 'account/preorders', 'icon' => '◷'],
-                    ['label' => 'سبد خرید', 'url' => '/cart', 'icon' => '🛒'],
-                    ['label' => 'پیگیری سفارش', 'url' => '/orders/track', 'icon' => '⌕'],
+                    ['label' => 'سبد خرید نرم‌افزار', 'url' => '/computer-accounting/cart', 'icon' => '🛒'],
                 ],
             ],
             [
@@ -124,7 +122,7 @@ class PortalNav
             [
                 'title' => 'دسترسی سریع',
                 'items' => [
-                    ['label' => 'بازگشت به فروشگاه', 'url' => '/', 'icon' => '⌂'],
+                    ['label' => 'بازگشت به سایت', 'url' => '/', 'icon' => '⌂'],
                     ['label' => 'وب‌اپ موبایل', 'url' => '/app/account', 'icon' => '📱'],
                     ['label' => 'تماس با ما', 'url' => '/contact', 'icon' => '☎'],
                 ],
