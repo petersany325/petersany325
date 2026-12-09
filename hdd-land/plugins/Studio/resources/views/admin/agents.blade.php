@@ -1,7 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'نمایندگان سایت')
 @section('content')
-@php $state = $state ?? ['items' => [], 'apply_enabled' => true, 'apply_note' => '']; @endphp
+@php
+  $state = $state ?? ['items' => [], 'apply_enabled' => true, 'apply_note' => ''];
+  $edit = is_array($edit ?? null) ? $edit : null;
+@endphp
 <style>
 .ag-adm-agents h1{margin:0 0 .35rem;font-size:1.2rem}
 .ag-adm-agents .hint{color:#64748b;font-size:.86rem;margin:0 0 1rem;line-height:1.7}
@@ -14,6 +17,7 @@
 .ag-adm-agents th,.ag-adm-agents td{border-bottom:1px solid #e2e8f0;padding:.45rem .3rem;text-align:right;vertical-align:top}
 .ag-adm-agents .actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
 .ag-adm-agents .chk{display:flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:700}
+.ag-adm-agents .id{font-size:.72rem;color:#64748b;dir:ltr}
 </style>
 <div class="ag-adm-agents">
   <h1>نمایندگان صفحه اول</h1>
@@ -36,12 +40,14 @@
             <tr>
               <td>
                 <b>{{ $row['name'] }}</b>
+                <div class="id">{{ $row['id'] }}</div>
                 @unless(!empty($row['active'])) <span style="color:#be123c">· مخفی</span> @endunless
               </td>
               <td>{{ trim(($row['province'] ?? '').' / '.($row['city'] ?? ''), ' /') }}</td>
               <td dir="ltr">{{ $row['phone'] }}@if(!empty($row['whatsapp']))<br>{{ $row['whatsapp'] }}@endif</td>
               <td>{{ implode('، ', $row['scopes'] ?? []) }}</td>
               <td>
+                <a class="btn" href="{{ url('/admin/studio-agents?edit='.$row['id']) }}">ویرایش</a>
                 <form method="post" action="{{ url('/admin/studio-agents') }}" style="display:inline">
                   @csrf
                   <input type="hidden" name="action" value="delete">
@@ -51,47 +57,49 @@
               </td>
             </tr>
           @empty
-            <tr><td colspan="5">هنوز نماینده‌ای نیست.</td></tr>
+            <tr><td colspan="5">لیست خالی است. نماینده جدید اضافه کنید.</td></tr>
           @endforelse
         </tbody>
       </table>
     </div>
   </div>
 
-  <form class="card" method="post" action="{{ url('/admin/studio-agents') }}">
+  <form class="card" method="post" action="{{ url('/admin/studio-agents') }}" id="agentForm">
     @csrf
     <input type="hidden" name="action" value="upsert">
-    <h2>افزودن / ویرایش نماینده</h2>
-    <p class="hint">برای ویرایش، همان شناسه قبلی را بگذارید؛ خالی بماند تا شناسه جدید ساخته شود.</p>
+    <h2>{{ $edit ? 'ویرایش نماینده' : 'افزودن نماینده' }}</h2>
+    @if($edit)
+      <p class="hint">در حال ویرایش <code>{{ $edit['id'] }}</code> — <a href="{{ url('/admin/studio-agents') }}">انصراف و فرم جدید</a></p>
+    @endif
     <div class="row">
-      <label>شناسه (اختیاری)
-        <input name="id" placeholder="مثلاً ag-tehran">
+      <label>شناسه
+        <input name="id" value="{{ old('id', $edit['id'] ?? '') }}" {{ $edit ? 'readonly' : '' }} placeholder="خالی = شناسه خودکار">
       </label>
       <label>نام *
-        <input name="name" required maxlength="120">
+        <input name="name" required maxlength="120" value="{{ old('name', $edit['name'] ?? '') }}">
       </label>
       <label>استان
-        <input name="province" maxlength="60">
+        <input name="province" maxlength="60" value="{{ old('province', $edit['province'] ?? '') }}">
       </label>
       <label>شهر
-        <input name="city" maxlength="60">
+        <input name="city" maxlength="60" value="{{ old('city', $edit['city'] ?? '') }}">
       </label>
       <label>تلفن
-        <input name="phone" maxlength="40" dir="ltr">
+        <input name="phone" maxlength="40" dir="ltr" value="{{ old('phone', $edit['phone'] ?? '') }}">
       </label>
       <label>واتساپ
-        <input name="whatsapp" maxlength="40" dir="ltr">
+        <input name="whatsapp" maxlength="40" dir="ltr" value="{{ old('whatsapp', $edit['whatsapp'] ?? '') }}">
       </label>
       <label>ترتیب
-        <input name="sort" type="number" value="10">
+        <input name="sort" type="number" value="{{ old('sort', $edit['sort'] ?? 10) }}">
       </label>
     </div>
     <label>حوزه‌ها (با ویرگول)
-      <input name="scopes" placeholder="حسابداری، لایسنس، طراحی سایت">
+      <input name="scopes" placeholder="حسابداری، لایسنس، طراحی سایت" value="{{ old('scopes', isset($edit['scopes']) ? implode('، ', $edit['scopes']) : '') }}">
     </label>
-    <label class="chk"><input type="checkbox" name="active" value="1" checked> نمایش در سایت</label>
+    <label class="chk"><input type="checkbox" name="active" value="1" @checked(old('active', $edit['active'] ?? true))> نمایش در سایت</label>
     <div class="actions">
-      <button class="btn btn-primary" type="submit">ذخیره نماینده</button>
+      <button class="btn btn-primary" type="submit">{{ $edit ? 'ذخیره تغییرات' : 'افزودن نماینده' }}</button>
       <a class="btn" href="{{ url('/agents') }}" target="_blank" rel="noopener">مشاهده صفحه عمومی</a>
     </div>
   </form>

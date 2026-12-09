@@ -10,10 +10,15 @@ use Illuminate\View\View;
 
 class StudioAgentsController extends Controller
 {
-    public function edit(): View
+    public function edit(Request $request): View
     {
+        $state = StudioAgents::state();
+        $editId = trim((string) $request->query('edit', ''));
+        $edit = $editId !== '' ? StudioAgents::find($editId) : null;
+
         return view('studio::admin.agents', [
-            'state' => StudioAgents::state(),
+            'state' => $state,
+            'edit' => $edit,
         ]);
     }
 
@@ -28,15 +33,19 @@ class StudioAgentsController extends Controller
                 $state['items'],
                 fn ($row) => (string) ($row['id'] ?? '') !== $id
             ));
-            StudioAgents::save($state);
+            if (! StudioAgents::save($state)) {
+                return back()->with('error', 'حذف ذخیره نشد.');
+            }
 
-            return back()->with('success', 'نماینده حذف شد.');
+            return redirect()->to(url('/admin/studio-agents'))->with('success', 'نماینده حذف شد.');
         }
 
         if ($action === 'save_meta') {
             $state['apply_enabled'] = $request->boolean('apply_enabled');
             $state['apply_note'] = (string) $request->input('apply_note', $state['apply_note']);
-            StudioAgents::save($state);
+            if (! StudioAgents::save($state)) {
+                return back()->with('error', 'تنظیمات ذخیره نشد.');
+            }
 
             return back()->with('success', 'تنظیمات صفحه نمایندگان ذخیره شد.');
         }
@@ -67,8 +76,10 @@ class StudioAgentsController extends Controller
         if (! $found) {
             $state['items'][] = $row;
         }
-        StudioAgents::save($state);
+        if (! StudioAgents::save($state)) {
+            return back()->withInput()->with('error', 'ذخیره نماینده انجام نشد.');
+        }
 
-        return back()->with('success', $found ? 'نماینده به‌روز شد.' : 'نماینده اضافه شد.');
+        return redirect()->to(url('/admin/studio-agents'))->with('success', $found ? 'نماینده به‌روز شد.' : 'نماینده اضافه شد.');
     }
 }

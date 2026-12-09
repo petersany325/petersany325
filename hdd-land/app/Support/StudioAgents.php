@@ -10,21 +10,13 @@ class StudioAgents
 {
     public const KEY = 'studio_public_agents';
 
+    public const APPLICATIONS_KEY = 'studio_agent_applications';
+
     /** @return array{items:list<array<string,mixed>>,apply_enabled:bool,apply_note:string} */
     public static function state(): array
     {
-        $raw = [];
-        try {
-            $raw = SettingsStore::get(self::KEY, []);
-        } catch (\Throwable) {
-            $raw = [];
-        }
-        if (is_string($raw)) {
-            $raw = json_decode($raw, true) ?: [];
-        }
-        if (! is_array($raw)) {
-            $raw = [];
-        }
+        $raw = self::raw();
+        $hasSavedItems = is_array($raw) && array_key_exists('items', $raw);
 
         $items = [];
         foreach ((array) ($raw['items'] ?? []) as $row) {
@@ -36,7 +28,8 @@ class StudioAgents
                 $items[] = $clean;
             }
         }
-        if ($items === []) {
+        // Only seed the central office when nothing has ever been saved.
+        if (! $hasSavedItems && $items === []) {
             $items = self::defaults();
         }
 
@@ -48,7 +41,7 @@ class StudioAgents
     }
 
     /** @param  array{items?:list<array<string,mixed>>,apply_enabled?:bool,apply_note?:string}  $state */
-    public static function save(array $state): void
+    public static function save(array $state): bool
     {
         $items = [];
         foreach ((array) ($state['items'] ?? []) as $row) {
@@ -61,13 +54,18 @@ class StudioAgents
             }
             $items[] = $clean;
         }
+        $payload = [
+            'items' => array_values($items),
+            'apply_enabled' => ! empty($state['apply_enabled']),
+            'apply_note' => mb_substr(trim((string) ($state['apply_note'] ?? '')), 0, 400),
+        ];
         try {
-            SettingsStore::set(self::KEY, [
-                'items' => array_values($items),
-                'apply_enabled' => ! empty($state['apply_enabled']),
-                'apply_note' => mb_substr(trim((string) ($state['apply_note'] ?? '')), 0, 400),
-            ]);
+            SettingsStore::set(self::KEY, $payload);
+            $check = self::raw();
+
+            return is_array($check) && array_key_exists('items', $check);
         } catch (\Throwable) {
+            return false;
         }
     }
 
@@ -98,6 +96,76 @@ class StudioAgents
         sort($list, SORT_STRING);
 
         return $list;
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function find(string $id): ?array
+    {
+        foreach (self::state()['items'] as $row) {
+            if ((string) ($row['id'] ?? '') === $id) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Digits for tel:/wa.me — Persian/Arabic digits, 0098/98/+98, leading 0.
+     */
+    public static function linkDigits(string $raw, bool $whatsapp = false): string
+    {
+        $map = ['۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
+        $s = strtr(trim($raw), $map);
+        $s = preg_replace('/[^\d+]/', '', $s) ?? '';
+        $s = ltrim($s, '+');
+        $digits = preg_replace('/\D+/', '', $s) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($digits, '0098')) {
+            $digits = substr($digits, 4);
+        } elseif (str_starts_with($digits, '98') && strlen($digits) >= 12) {
+            $digits = substr($digits, 2);
+        }
+        if ($whatsapp) {
+            if (str_starts_with($digits, '0')) {
+                $digits = substr($digits, 1);
+            }
+            if (! str_starts_with($digits, '98')) {
+                $digits = '98'.$digits;
+            }
+        }
+
+        return $digits;
+    }
+
+    /**
+     * @param  array<string, mixed>  $app
+     */
+    public static function saveApplication(array $app): bool
+    {
+        try {
+            $raw = SettingsStore::get(self::APPLICATIONS_KEY, []);
+            if (is_string($raw)) {
+                $raw = json_decode($raw, true) ?: [];
+            }
+            if (! is_array($raw)) {
+                $raw = [];
+            }
+            $raw[] = $app;
+            if (count($raw) > 200) {
+                $raw = array_slice($raw, -200);
+            }
+            $payload = array_values($raw);
+            SettingsStore::set(self::APPLICATIONS_KEY, $payload);
+            $check = SettingsStore::get(self::APPLICATIONS_KEY, null);
+
+            return is_array($check) && count($check) >= count($payload);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**
@@ -152,5 +220,21 @@ class StudioAgents
                 'sort' => 1,
             ]),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function raw(): array
+    {
+        $raw = [];
+        try {
+            $raw = SettingsStore::get(self::KEY, []);
+        } catch (\Throwable) {
+            $raw = [];
+        }
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true) ?: [];
+        }
+
+        return is_array($raw) ? $raw : [];
     }
 }

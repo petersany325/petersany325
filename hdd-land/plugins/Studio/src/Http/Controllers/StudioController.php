@@ -484,30 +484,19 @@ class StudioController
         if ($name === '' || $phone === '') {
             return back()->withInput()->with('error', 'نام و موبایل لازم است.');
         }
-        try {
-            if (class_exists(\App\Support\SettingsStore::class)) {
-                $key = 'studio_agent_applications';
-                $raw = \App\Support\SettingsStore::get($key, []);
-                if (is_string($raw)) {
-                    $raw = json_decode($raw, true) ?: [];
-                }
-                if (! is_array($raw)) {
-                    $raw = [];
-                }
-                $raw[] = [
-                    'name' => $name,
-                    'phone' => $phone,
-                    'province' => mb_substr(trim((string) $request->input('province', '')), 0, 60),
-                    'city' => mb_substr(trim((string) $request->input('city', '')), 0, 60),
-                    'note' => mb_substr(trim((string) $request->input('note', '')), 0, 500),
-                    'at' => date('c'),
-                ];
-                if (count($raw) > 200) {
-                    $raw = array_slice($raw, -200);
-                }
-                \App\Support\SettingsStore::set($key, array_values($raw));
-            }
-        } catch (\Throwable) {
+        if (! class_exists(\App\Support\StudioAgents::class)) {
+            return redirect()->to(url('/agents').'#agentsApply')->withInput()->with('error', 'ثبت درخواست الان ممکن نیست.');
+        }
+        $ok = \App\Support\StudioAgents::saveApplication([
+            'name' => $name,
+            'phone' => $phone,
+            'province' => mb_substr(trim((string) $request->input('province', '')), 0, 60),
+            'city' => mb_substr(trim((string) $request->input('city', '')), 0, 60),
+            'note' => mb_substr(trim((string) $request->input('note', '')), 0, 500),
+            'at' => date('c'),
+        ]);
+        if (! $ok) {
+            return redirect()->to(url('/agents').'#agentsApply')->withInput()->with('error', 'ثبت درخواست انجام نشد. دوباره تلاش کنید یا با فروش تماس بگیرید.');
         }
 
         return redirect()->to(url('/agents').'#agentsApply')->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');

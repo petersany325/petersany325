@@ -64,11 +64,10 @@
     <div class="ag-agents__list" id="agentsList">
       @forelse($filtered as $row)
         @php
-          $phone = preg_replace('/\D+/', '', (string) ($row['phone'] ?? '')) ?: '';
-          $wa = preg_replace('/\D+/', '', (string) ($row['whatsapp'] ?? $row['phone'] ?? '')) ?: '';
-          if (str_starts_with($wa, '0')) {
-              $wa = '98'.substr($wa, 1);
-          }
+          $phoneRaw = (string) ($row['phone'] ?? '');
+          $waRaw = (string) (($row['whatsapp'] ?? '') !== '' ? $row['whatsapp'] : $row['phone'] ?? '');
+          $phone = class_exists(\App\Support\StudioAgents::class) ? \App\Support\StudioAgents::linkDigits($phoneRaw, false) : preg_replace('/\D+/', '', $phoneRaw);
+          $wa = class_exists(\App\Support\StudioAgents::class) ? \App\Support\StudioAgents::linkDigits($waRaw, true) : preg_replace('/\D+/', '', $waRaw);
           $initial = mb_substr((string) ($row['name'] ?? 'ن'), 0, 1);
         @endphp
         <article class="ag-agents__card">
@@ -77,8 +76,8 @@
             <h2>{{ $row['name'] }}</h2>
             <p class="ag-agents__meta">
               {{ trim(($row['province'] ?? '').' · '.($row['city'] ?? ''), ' ·') }}
-              @if(!empty($row['phone']))
-                · <span dir="ltr">{{ $row['phone'] }}</span>
+              @if($phoneRaw !== '')
+                · <span dir="ltr">{{ $phoneRaw }}</span>
               @endif
             </p>
             @if(!empty($row['scopes']))
@@ -109,6 +108,9 @@
         <p>{{ $applyNote }}</p>
         @if(session('agents_ok'))
           <p class="ag-lead" style="color:#2ecc8f;margin-bottom:.8rem">{{ session('agents_ok') }}</p>
+        @endif
+        @if(session('error'))
+          <p class="ag-lead" style="color:#ff5d6c;margin-bottom:.8rem">{{ session('error') }}</p>
         @endif
         <form class="ag-agents__form" method="post" action="{{ url('/agents/apply') }}">
           @csrf
