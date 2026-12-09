@@ -67,24 +67,76 @@
     @endif
 
     @if(in_array($tab, ['buy','sell','prices'], true))
-      <h2>نرم‌افزار و طراحی سایت</h2>
+      @php
+        $accOffers = array_values(array_filter($offers ?? [], fn ($r) => in_array(($r['kind'] ?? ''), ['accounting', 'bundle', 'medical', 'accounting-web', 'repair'], true)));
+        $otherOffers = array_values(array_filter($offers ?? [], fn ($r) => ! in_array(($r['kind'] ?? ''), ['accounting', 'bundle', 'medical', 'accounting-web', 'repair'], true)));
+      @endphp
+      <h2>قیمت حسابداری‌ها</h2>
+      <p class="ag-lead">نسخه‌های حسابداری کامپیوتر و پزشکی با قیمت منتشرشده (میلیون تومان).</p>
       <div class="sd-table-wrap">
         <table class="sd-table">
           <thead><tr><th>عنوان</th><th>قیمت</th><th>عمل</th></tr></thead>
           <tbody>
-            @foreach(($offers ?? []) as $row)
+            @forelse($accOffers as $row)
               <tr>
                 <td>{{ $row['title'] }}</td>
                 <td>{{ $row['price_label'] }}</td>
                 <td>
                   <a href="{{ url($row['url']) }}">معرفی</a>
-                  · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  @if(!empty($row['sell_url']))
+                    · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  @endif
                 </td>
               </tr>
-            @endforeach
+            @empty
+              <tr><td colspan="3">هنوز قیمت حسابداری ثبت نشده.</td></tr>
+            @endforelse
           </tbody>
         </table>
       </div>
+      @if($otherOffers !== [])
+        <h2 style="margin-top:1.2rem">طراحی سایت و خدمات</h2>
+        <div class="sd-table-wrap">
+          <table class="sd-table">
+            <thead><tr><th>عنوان</th><th>قیمت</th><th>عمل</th></tr></thead>
+            <tbody>
+              @foreach($otherOffers as $row)
+                <tr>
+                  <td>{{ $row['title'] }}</td>
+                  <td>{{ $row['price_label'] }}</td>
+                  <td>
+                    <a href="{{ url($row['url']) }}">معرفی</a>
+                    @if(!empty($row['sell_url']))
+                      · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                    @endif
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @endif
+      @if(($addonOffers ?? []) !== [])
+        <h2 style="margin-top:1.2rem">قیمت افزونه‌ها</h2>
+        <p class="ag-lead">تایید مدیر ورود/خروج، برنامه اندروید، پیام‌ها و تیکت‌ها و بقیه افزونه‌ها.</p>
+        <div class="sd-table-wrap">
+          <table class="sd-table">
+            <thead><tr><th>افزونه</th><th>قیمت</th><th>عمل</th></tr></thead>
+            <tbody>
+              @foreach($addonOffers as $row)
+                <tr>
+                  <td>{{ $row['title'] }}</td>
+                  <td>{{ $row['price_label'] }}</td>
+                  <td>
+                    <a href="{{ url($row['url']) }}">جدول قیمت</a>
+                    · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @endif
       @if(($shopOffers ?? []) !== [])
         <h2 style="margin-top:1.2rem">محصولات فروشگاه</h2>
         <div class="sd-table-wrap">
@@ -109,6 +161,9 @@
             <select name="sku" required>
               @foreach(($offers ?? []) as $row)
                 <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>
+              @endforeach
+              @foreach(($addonOffers ?? []) as $row)
+                <option value="{{ $row['sku'] }}">{{ $row['title'] }} — {{ $row['price_label'] }}</option>
               @endforeach
               @foreach(($shopOffers ?? []) as $row)
                 <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>

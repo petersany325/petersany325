@@ -58,6 +58,9 @@ class StudioPriceList
             self::row('addon-tax', 'افزونه حسابداری مالیاتی', 35, 'addon', '/computer-accounting#prices'),
             self::row('addon-book2', 'افزونه دفتر دوم', 25, 'addon', '/computer-accounting#prices'),
             self::row('addon-fx', 'افزونه حسابداری چند ارزی', 37, 'addon', '/computer-accounting#prices'),
+            self::row('addon-manager-check', 'افزونه تایید مدیر ورود و خروج چک', 20, 'addon', '/computer-accounting#prices'),
+            self::row('addon-android', 'برنامه موبایل اندروید', 20, 'addon', '/computer-accounting#prices'),
+            self::row('addon-messages-tickets', 'افزونه پیام‌ها و تیکت‌ها', 10, 'addon', '/computer-accounting#prices'),
         ];
     }
 

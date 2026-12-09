@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Sellable studio items. Prices stay empty until Peter sets them.
+ * Sellable studio items. Published toman prices come from StudioPriceList.
  * Every URL points at a real page on this site.
  */
 class StudioOffers
@@ -20,7 +20,7 @@ class StudioOffers
             if ($slug === '') {
                 continue;
             }
-            $rows[] = [
+            $rows[] = self::withPublishedPrice([
                 'sku' => 'design-'.$slug,
                 'kind' => 'design',
                 'slug' => $slug,
@@ -31,7 +31,7 @@ class StudioOffers
                 'price' => '',
                 'price_label' => self::PRICE_LABEL,
                 'commission' => $slug === 'corporate' ? 10 : 8,
-            ];
+            ]);
         }
 
         return $rows;
@@ -47,7 +47,7 @@ class StudioOffers
                 if ($slug === '') {
                     continue;
                 }
-                $rows[] = [
+                $rows[] = self::withPublishedPrice([
                     'sku' => 'acc-'.$slug,
                     'kind' => 'accounting',
                     'slug' => $slug,
@@ -58,13 +58,31 @@ class StudioOffers
                     'price' => '',
                     'price_label' => self::PRICE_LABEL,
                     'commission' => $slug === 'corporate' ? 10 : 8,
+                ]);
+            }
+        }
+        // بسته همه نسخه‌ها از جدول قیمت منتشرشده
+        if (class_exists(StudioPriceList::class)) {
+            $bundle = StudioPriceList::find('acc-all');
+            if ($bundle !== null) {
+                $rows[] = [
+                    'sku' => $bundle['sku'],
+                    'kind' => 'bundle',
+                    'slug' => 'all',
+                    'title' => $bundle['title'],
+                    'short' => 'همه نسخه‌های حسابداری کامپیوتر',
+                    'url' => $bundle['url'] ?: '/computer-accounting#prices',
+                    'sell_url' => '/pay/start?sku='.$bundle['sku'],
+                    'price' => (string) (int) $bundle['price'],
+                    'price_label' => $bundle['price_label'],
+                    'commission' => 8,
                 ];
             }
         }
         foreach (self::medical() as $row) {
             $rows[] = $row;
         }
-        $rows[] = [
+        $rows[] = self::withPublishedPrice([
             'sku' => 'acc-web',
             'kind' => 'accounting-web',
             'slug' => 'web',
@@ -75,8 +93,8 @@ class StudioOffers
             'price' => '',
             'price_label' => self::PRICE_LABEL,
             'commission' => 8,
-        ];
-        $rows[] = [
+        ]);
+        $rows[] = self::withPublishedPrice([
             'sku' => 'repair-shop',
             'kind' => 'repair',
             'slug' => 'repair-shop',
@@ -87,7 +105,7 @@ class StudioOffers
             'price' => '',
             'price_label' => self::PRICE_LABEL,
             'commission' => 8,
-        ];
+        ]);
 
         return $rows;
     }
@@ -95,7 +113,7 @@ class StudioOffers
     /** @return list<array<string, mixed>> */
     public static function medical(): array
     {
-        return [
+        $rows = [
             [
                 'sku' => 'med-beauty',
                 'kind' => 'medical',
@@ -115,9 +133,9 @@ class StudioOffers
                 'title' => 'نرم‌افزار فیزیوتراپی',
                 'short' => 'نوبت واحد، پرونده و شرح حال کلینیک فیزیوتراپی',
                 'url' => '/software/medical-physiotherapy',
-                'sell_url' => '',
+                'sell_url' => '/pay/start?sku=med-physio',
                 'price' => '',
-                'price_label' => '',
+                'price_label' => self::PRICE_LABEL,
                 'commission' => 12,
             ],
             [
@@ -139,12 +157,70 @@ class StudioOffers
                 'title' => 'نرم‌افزار دندانپزشکی',
                 'short' => 'نوبت یونیت، چارت دندانی و پرونده مطب',
                 'url' => '/software/medical-dental',
-                'sell_url' => '',
+                'sell_url' => '/pay/start?sku=med-dental',
                 'price' => '',
-                'price_label' => '',
+                'price_label' => self::PRICE_LABEL,
                 'commission' => 12,
             ],
         ];
+
+        return array_map([self::class, 'withPublishedPrice'], $rows);
+    }
+
+    /**
+     * Fill price/price_label from StudioPriceList when a published SKU exists.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    protected static function withPublishedPrice(array $row): array
+    {
+        if (! class_exists(StudioPriceList::class)) {
+            return $row;
+        }
+        $priced = StudioPriceList::find((string) ($row['sku'] ?? ''));
+        if ($priced === null) {
+            return $row;
+        }
+        $row['title'] = $priced['title'] ?: $row['title'];
+        $row['url'] = $priced['url'] ?: $row['url'];
+        $row['price'] = (string) (int) $priced['price'];
+        $row['price_label'] = $priced['price_label'];
+
+        return $row;
+    }
+
+    /**
+     * Published addon prices for customer desk / pay (from StudioPriceList).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function addons(): array
+    {
+        if (! class_exists(StudioPriceList::class)) {
+            return [];
+        }
+        $rows = [];
+        foreach (StudioPriceList::addons() as $row) {
+            $priced = StudioPriceList::find((string) $row['sku']);
+            if ($priced === null) {
+                continue;
+            }
+            $rows[] = [
+                'sku' => $priced['sku'],
+                'kind' => 'addon',
+                'slug' => $priced['sku'],
+                'title' => $priced['title'],
+                'short' => 'افزونه حسابداری کامپیوتر',
+                'url' => $priced['url'] ?: '/computer-accounting#prices',
+                'sell_url' => '/pay/start?sku='.$priced['sku'],
+                'price' => (string) (int) $priced['price'],
+                'price_label' => $priced['price_label'],
+                'commission' => 8,
+            ];
+        }
+
+        return $rows;
     }
 
     /** @return list<array<string, mixed>> */
@@ -152,7 +228,7 @@ class StudioOffers
     {
         $saved = class_exists(StudioStaffDesk::class) ? StudioStaffDesk::priceMap() : [];
         $rows = [];
-        foreach (array_merge(self::design(), self::software()) as $row) {
+        foreach (array_merge(self::design(), self::software(), self::addons()) as $row) {
             $over = $saved[$row['sku']] ?? null;
             if (is_array($over)) {
                 if (($over['price'] ?? null) !== null && (int) $over['price'] > 0) {
@@ -175,6 +251,23 @@ class StudioOffers
         foreach (self::catalog() as $row) {
             if (($row['sku'] ?? '') === $sku) {
                 return $row;
+            }
+        }
+        if (class_exists(StudioPriceList::class)) {
+            $priced = StudioPriceList::find($sku);
+            if ($priced !== null) {
+                return [
+                    'sku' => $priced['sku'],
+                    'kind' => $priced['kind'] ?? 'addon',
+                    'slug' => $priced['sku'],
+                    'title' => $priced['title'],
+                    'short' => '',
+                    'url' => $priced['url'] ?: '/computer-accounting#prices',
+                    'sell_url' => '/pay/start?sku='.$priced['sku'],
+                    'price' => (string) (int) $priced['price'],
+                    'price_label' => $priced['price_label'],
+                    'commission' => 8,
+                ];
             }
         }
 
