@@ -174,53 +174,20 @@ class StudioPlugins
     /**
      * @return list<array<string, mixed>>
      */
+    /**
+     * Hardware shop catalog (HDD, box, …) — disabled on this studio site.
+     * Site sells software, accounting, and web design only.
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function shopProducts(int $limit = 24): array
     {
-        $rows = [];
-        try {
-            if (Schema::hasTable('products')) {
-                $q = DB::table('products');
-                if (Schema::hasColumn('products', 'is_active')) {
-                    $q->where('is_active', 1);
-                } elseif (Schema::hasColumn('products', 'status')) {
-                    $q->where('status', 'publish');
-                }
-                foreach ($q->orderByDesc('id')->limit($limit)->get() as $row) {
-                    $id = (int) ($row->id ?? 0);
-                    $slug = (string) ($row->slug ?? $id);
-                    $price = (int) ($row->price ?? 0);
-                    $rows[] = [
-                        'sku' => 'shop-'.$id,
-                        'kind' => 'shop',
-                        'title' => (string) ($row->name ?? 'محصول'),
-                        'short' => (string) ($row->short_description ?? ''),
-                        'url' => '/product/'.$slug,
-                        'sell_url' => '/pay/start?sku=shop-'.$id,
-                        'price' => $price,
-                        'price_label' => $price > 0 ? number_format($price).' تومان' : StudioOffers::PRICE_LABEL,
-                        'commission' => 0,
-                    ];
-                }
-            }
-        } catch (\Throwable) {
-        }
-
-        return $rows;
+        return [];
     }
 
     /** @return array<string, mixed>|null */
     public static function shopOffer(string $sku): ?array
     {
-        if (! str_starts_with($sku, 'shop-')) {
-            return null;
-        }
-        $id = (int) substr($sku, 5);
-        foreach (self::shopProducts(200) as $row) {
-            if ((string) ($row['sku'] ?? '') === $sku || str_ends_with((string) ($row['sku'] ?? ''), (string) $id)) {
-                return $row;
-            }
-        }
-
         return null;
     }
 

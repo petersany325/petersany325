@@ -4,7 +4,6 @@ namespace Plugins\Studio\src\Http\Controllers;
 
 use App\Support\StudioOffers;
 use App\Support\StudioPay;
-use App\Support\StudioPlugins;
 use App\Support\StudioStaffDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +19,10 @@ class StudioPayController
     {
         StudioPlugin::ensureBooted();
         $sku = trim((string) $request->query('sku', $request->input('sku', '')));
-        $offer = StudioOffers::find($sku) ?? StudioPlugins::shopOffer($sku);
+        if (str_starts_with($sku, 'shop-')) {
+            return redirect()->to(url('/account/buy'))->with('error', 'فروش سخت‌افزار در این سایت نیست. نرم‌افزار و طراحی سایت را از فهرست خرید انتخاب کنید.');
+        }
+        $offer = StudioOffers::find($sku);
         if ($offer === null) {
             return redirect()->to(url('/contact'))->with('error', 'این محصول برای فروش پیدا نشد.');
         }
@@ -41,7 +43,10 @@ class StudioPayController
     {
         StudioPlugin::ensureBooted();
         $sku = trim((string) $request->input('sku', ''));
-        $offer = StudioOffers::find($sku) ?? StudioPlugins::shopOffer($sku);
+        if (str_starts_with($sku, 'shop-')) {
+            return redirect()->to(url('/account/buy'))->with('error', 'فروش سخت‌افزار در این سایت نیست.');
+        }
+        $offer = StudioOffers::find($sku);
         if ($offer === null) {
             return redirect()->to(url('/contact'))->with('error', 'محصول نامعتبر است.');
         }
