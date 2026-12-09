@@ -97,7 +97,13 @@
     <label>حوزه‌ها (با ویرگول)
       <input name="scopes" placeholder="حسابداری، لایسنس، طراحی سایت" value="{{ old('scopes', isset($edit['scopes']) ? implode('، ', $edit['scopes']) : '') }}">
     </label>
-    <label class="chk"><input type="checkbox" name="active" value="1" @checked(old('active', $edit['active'] ?? true))> نمایش در سایت</label>
+    @php
+      $activeChecked = old('active_present') !== null
+        ? (string) old('active', '0') === '1'
+        : (bool) ($edit['active'] ?? true);
+    @endphp
+    <input type="hidden" name="active_present" value="1">
+    <label class="chk"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($activeChecked)> نمایش در سایت</label>
     <div class="actions">
       <button class="btn btn-primary" type="submit">{{ $edit ? 'ذخیره تغییرات' : 'افزودن نماینده' }}</button>
       <a class="btn" href="{{ url('/agents') }}" target="_blank" rel="noopener">مشاهده صفحه عمومی</a>

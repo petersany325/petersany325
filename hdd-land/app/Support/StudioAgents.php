@@ -62,8 +62,19 @@ class StudioAgents
         try {
             SettingsStore::set(self::KEY, $payload);
             $check = self::raw();
+            if (! is_array($check) || ! array_key_exists('items', $check)) {
+                return false;
+            }
+            $saved = [];
+            foreach ((array) ($check['items'] ?? []) as $row) {
+                if (is_array($row)) {
+                    $saved[] = self::normalize($row);
+                }
+            }
 
-            return is_array($check) && array_key_exists('items', $check);
+            return self::fingerprint(['items' => $saved]) === self::fingerprint(['items' => $payload['items']])
+                && ((bool) ($check['apply_enabled'] ?? false)) === ((bool) $payload['apply_enabled'])
+                && mb_substr(trim((string) ($check['apply_note'] ?? '')), 0, 400) === $payload['apply_note'];
         } catch (\Throwable) {
             return false;
         }
@@ -111,7 +122,8 @@ class StudioAgents
     }
 
     /**
-     * Digits for tel:/wa.me — Persian/Arabic digits, 0098/98/+98, leading 0.
+     * Digits for tel:/wa.me — Persian/Arabic digits, 0098/98/+98, trunk 0.
+     * tel: returns national form with leading 0; WhatsApp returns 98… without trunk 0.
      */
     public static function linkDigits(string $raw, bool $whatsapp = false): string
     {
@@ -129,13 +141,17 @@ class StudioAgents
         } elseif (str_starts_with($digits, '98') && strlen($digits) >= 12) {
             $digits = substr($digits, 2);
         }
+        // National form with trunk 0 (mobile 09… or landline 0…).
+        if (! str_starts_with($digits, '0')) {
+            $digits = '0'.$digits;
+        }
         if ($whatsapp) {
-            if (str_starts_with($digits, '0')) {
-                $digits = substr($digits, 1);
+            $national = ltrim($digits, '0');
+            if ($national === '') {
+                return '';
             }
-            if (! str_starts_with($digits, '98')) {
-                $digits = '98'.$digits;
-            }
+
+            return '98'.$national;
         }
 
         return $digits;
@@ -161,11 +177,40 @@ class StudioAgents
             $payload = array_values($raw);
             SettingsStore::set(self::APPLICATIONS_KEY, $payload);
             $check = SettingsStore::get(self::APPLICATIONS_KEY, null);
+            if (! is_array($check) || count($check) !== count($payload)) {
+                return false;
+            }
+            $last = end($check);
+            $want = end($payload);
 
-            return is_array($check) && count($check) >= count($payload);
+            return is_array($last) && is_array($want)
+                && (string) ($last['phone'] ?? '') === (string) ($want['phone'] ?? '')
+                && (string) ($last['name'] ?? '') === (string) ($want['name'] ?? '')
+                && (string) ($last['at'] ?? '') === (string) ($want['at'] ?? '');
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /** @param  array{items:list<array<string,mixed>>}  $data */
+    protected static function fingerprint(array $data): string
+    {
+        $rows = [];
+        foreach ($data['items'] as $row) {
+            $rows[] = [
+                'id' => (string) ($row['id'] ?? ''),
+                'name' => (string) ($row['name'] ?? ''),
+                'province' => (string) ($row['province'] ?? ''),
+                'city' => (string) ($row['city'] ?? ''),
+                'phone' => (string) ($row['phone'] ?? ''),
+                'whatsapp' => (string) ($row['whatsapp'] ?? ''),
+                'scopes' => array_values((array) ($row['scopes'] ?? [])),
+                'active' => ! empty($row['active']),
+                'sort' => (int) ($row['sort'] ?? 0),
+            ];
+        }
+
+        return hash('sha256', json_encode($rows, JSON_UNESCAPED_UNICODE));
     }
 
     /**

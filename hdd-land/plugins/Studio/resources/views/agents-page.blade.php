@@ -114,6 +114,7 @@
         @endif
         <form class="ag-agents__form" method="post" action="{{ url('/agents/apply') }}">
           @csrf
+          <input type="text" name="ag_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0">
           <label>نام و نام خانوادگی
             <input name="name" required maxlength="120" value="{{ old('name') }}">
           </label>

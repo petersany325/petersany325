@@ -479,14 +479,28 @@ class StudioController
 
     public function agentsApply(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
+        $back = url('/agents').'#agentsApply';
+        if (! class_exists(\App\Support\StudioAgents::class)) {
+            return redirect()->to($back)->withInput()->with('error', 'ثبت درخواست الان ممکن نیست.');
+        }
+        $state = \App\Support\StudioAgents::state();
+        if (empty($state['apply_enabled'])) {
+            return redirect()->to($back)->with('error', 'درخواست نمایندگی الان غیرفعال است.');
+        }
+        // Honeypot — bots fill this; humans never see it.
+        if (trim((string) $request->input('ag_hp', '')) !== '') {
+            return redirect()->to($back)->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');
+        }
+        $ipKey = 'agents-apply:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($ipKey, 6)) {
+            return redirect()->to($back)->withInput()->with('error', 'چند درخواست پشت سر هم آمد. کمی بعد دوباره بفرستید.');
+        }
         $name = mb_substr(trim((string) $request->input('name', '')), 0, 120);
         $phone = mb_substr(trim((string) $request->input('phone', '')), 0, 40);
         if ($name === '' || $phone === '') {
-            return back()->withInput()->with('error', 'نام و موبایل لازم است.');
+            return redirect()->to($back)->withInput()->with('error', 'نام و موبایل لازم است.');
         }
-        if (! class_exists(\App\Support\StudioAgents::class)) {
-            return redirect()->to(url('/agents').'#agentsApply')->withInput()->with('error', 'ثبت درخواست الان ممکن نیست.');
-        }
+        RateLimiter::hit($ipKey, 3600);
         $ok = \App\Support\StudioAgents::saveApplication([
             'name' => $name,
             'phone' => $phone,
@@ -496,10 +510,10 @@ class StudioController
             'at' => date('c'),
         ]);
         if (! $ok) {
-            return redirect()->to(url('/agents').'#agentsApply')->withInput()->with('error', 'ثبت درخواست انجام نشد. دوباره تلاش کنید یا با فروش تماس بگیرید.');
+            return redirect()->to($back)->withInput()->with('error', 'ثبت درخواست انجام نشد. دوباره تلاش کنید یا با فروش تماس بگیرید.');
         }
 
-        return redirect()->to(url('/agents').'#agentsApply')->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');
+        return redirect()->to($back)->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');
     }
 
     public function sites(): View
