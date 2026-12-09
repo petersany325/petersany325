@@ -43,6 +43,7 @@ class AdminToolbar
 
         $design = array_values(array_filter([
             $can('site.homepage') ? ['label' => 'تنظیمات صفحه اول', 'url' => url('/admin/studio-home')] : null,
+            $can('site.homepage') ? ['label' => 'نمایندگان سایت', 'url' => url('/admin/studio-agents')] : null,
             $can('site.homepage') ? ['label' => 'بنر صفحه اول فروشگاه', 'url' => url('/admin/homepage-settings')] : null,
             $isAdmin || $can('full_site') ? ['label' => 'تنظیمات حسابداری', 'url' => url('/admin/accounting/settings')] : null,
             $can('site.homepage') ? ['label' => 'تنظیم درگاه پیامک', 'url' => url('/admin/studio-sms')] : null,
@@ -109,11 +110,22 @@ class AdminToolbar
         };
         $studio = class_exists(SiteHost::class) && SiteHost::isStudio($request);
 
+        if ($path === 'agents' || str_starts_with($path, 'agents/')) {
+            $label = 'نمایندگان';
+            $primary = $can('site.homepage') ? ['label' => 'ویرایش نمایندگان', 'url' => url('/admin/studio-agents')] : null;
+            $add($can('site.homepage') ? ['label' => 'نمایندگان سایت', 'url' => url('/admin/studio-agents')] : null);
+            $add($can('site.homepage') ? ['label' => 'تنظیمات صفحه اول', 'url' => url('/admin/studio-home')] : null);
+            $add($can('site.mega_menu') ? ['label' => 'منوی بالا', 'url' => url('/admin/mega-menu')] : null);
+
+            return compact('label', 'primary', 'links');
+        }
+
         if ($path === '' || $path === '/') {
             $label = $studio ? 'خانه استودیو' : 'خانه فروشگاه';
             if ($studio) {
                 $primary = $can('site.homepage') ? ['label' => 'ویرایش', 'url' => url('/admin/studio-home')] : null;
                 $add($can('site.homepage') ? ['label' => 'تنظیمات صفحه اول', 'url' => url('/admin/studio-home')] : null);
+                $add($can('site.homepage') ? ['label' => 'نمایندگان سایت', 'url' => url('/admin/studio-agents')] : null);
                 $add($can('site.homepage') ? ['label' => 'طراحی سایت', 'url' => url('/design')] : null);
                 $add($can('site.homepage') ? ['label' => 'نرم‌افزار', 'url' => url('/computer-accounting')] : null);
                 $add($can('site.homepage') ? ['label' => 'هوش مصنوعی', 'url' => url('/ai')] : null);

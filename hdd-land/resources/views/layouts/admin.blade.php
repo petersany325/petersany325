@@ -415,6 +415,7 @@
         'open' => true,
         'items' => [
           ['label' => 'تنظیمات صفحه اول', 'href' => $u('studio-home'), 'active' => $is('studio-home')],
+          ['label' => 'نمایندگان سایت', 'href' => $u('studio-agents'), 'active' => $is('studio-agents')],
           ['label' => 'طراحی سایت', 'href' => url('/design'), 'active' => false, 'ext' => true],
           ['label' => 'نرم‌افزار', 'href' => url('/computer-accounting'), 'active' => false, 'ext' => true],
           ['label' => 'هوش مصنوعی', 'href' => url('/ai'), 'active' => false, 'ext' => true],
@@ -587,7 +588,7 @@
       str_starts_with($rel, 'theme-templates') => 'site.theme_templates',
       str_starts_with($rel, 'theme-builder') => 'site.theme_builder',
       str_starts_with($rel, 'page-builder'), str_starts_with($rel, 'about-page'), str_starts_with($rel, 'services-page'), str_starts_with($rel, 'contact-page'), str_starts_with($rel, 'training-page') => 'site.page_builder',
-      str_starts_with($rel, 'homepage-settings'), str_starts_with($rel, 'studio-home'), str_starts_with($rel, 'studio-sms'), str_starts_with($rel, 'studio-chat'), str_starts_with($rel, 'online-home'), str_starts_with($rel, 'banner-settings') => 'site.homepage',
+      str_starts_with($rel, 'homepage-settings'), str_starts_with($rel, 'studio-home'), str_starts_with($rel, 'studio-agents'), str_starts_with($rel, 'studio-sms'), str_starts_with($rel, 'studio-chat'), str_starts_with($rel, 'online-home'), str_starts_with($rel, 'banner-settings') => 'site.homepage',
       str_starts_with($rel, 'footer-settings') => 'site.footer',
       str_starts_with($rel, 'web-app') => 'site.webapp',
       $rel === 'settings' || str_starts_with($rel, 'settings/') => 'site.shop_settings',

@@ -18,7 +18,7 @@ class StudioHomeConfig
             'show_search' => true,
             'mobile_webapp' => true,
             'search_placeholder' => 'جستجو',
-            'nav' => "صفحه اصلی|/\nطراحی سایت|/design\nنرم‌افزارها|/computer-accounting\nهوش مصنوعی|/ai\nنمونه کارها|/projects\nدرباره ما|/about",
+            'nav' => "صفحه اصلی|/\nطراحی سایت|/design\nنرم‌افزارها|/computer-accounting\nهوش مصنوعی|/ai\nنمایندگان|/agents\nنمونه کارها|/projects\nدرباره ما|/about",
             'hero_title' => 'طراحی سایت، نرم‌افزار و هوش مصنوعی',
             'hero_em' => 'هوش مصنوعی',
             'hero_text' => 'از سایت فروشگاهی تا نرم‌افزار حسابداری صنوف و دستیار فارسی که روی کامپیوتر خودتان کار می‌کند.',
@@ -123,9 +123,24 @@ class StudioHomeConfig
             "صفحه اصلی|/\nطراحی سایت|/design\nحسابداری وب|/accounting\nحسابداری کامپیوتر|/computer-accounting\nنمونه کارها|/projects\nتماس|/contact",
             "صفحه اصلی|/\nطراحی سایت|/design\nهوش مصنوعی|/ai\nحسابداری وب|/accounting\nحسابداری کامپیوتر|/computer-accounting\nنمونه کارها|/projects\nتماس|/contact",
             "صفحه اصلی|/\nطراحی سایت|/design\nنرم‌افزارها|/computer-accounting\nدرباره ما|/about\nهوش مصنوعی|/ai\nنمونه کارها|/projects\nتماس|/contact",
+            "صفحه اصلی|/\nطراحی سایت|/design\nنرم‌افزارها|/computer-accounting\nهوش مصنوعی|/ai\nنمونه کارها|/projects\nدرباره ما|/about",
         ];
         if (in_array(trim((string) ($merged['nav'] ?? '')), $oldNavs, true)) {
             $merged['nav'] = $fresh['nav'];
+        }
+        // Ensure نمایندگان exists even when nav was customized earlier without it.
+        $navText = (string) ($merged['nav'] ?? '');
+        if ($navText !== '' && ! str_contains($navText, '|/agents') && ! str_contains($navText, 'نمایندگان|')) {
+            $lines = preg_split("/\r\n|\n|\r/", $navText) ?: [];
+            $insertAt = count($lines);
+            foreach ($lines as $i => $line) {
+                if (str_contains($line, '|/ai') || str_contains($line, 'هوش مصنوعی|')) {
+                    $insertAt = $i + 1;
+                    break;
+                }
+            }
+            array_splice($lines, $insertAt, 0, ['نمایندگان|/agents']);
+            $merged['nav'] = implode("\n", array_values(array_filter($lines, fn ($l) => trim((string) $l) !== '')));
         }
         if (($merged['stat_3_value'] ?? '') === '۱۵+' && str_contains((string) ($merged['stat_3_label'] ?? ''), 'سال تجربه')) {
             $merged['stat_3_value'] = $fresh['stat_3_value'];
@@ -217,14 +232,49 @@ class StudioHomeConfig
     {
         $s = $s ?? self::get();
         if (! empty($s['menu_custom'])) {
-            return self::normalizeTree($s['menu_tree'] ?? []);
+            return self::ensureAgentsNavItem(self::normalizeTree($s['menu_tree'] ?? []));
         }
         $items = self::lines((string) ($s['nav'] ?? ''));
         if (class_exists(StudioProductMenus::class)) {
-            return StudioProductMenus::attachToNav($items);
+            $items = StudioProductMenus::attachToNav($items);
         }
 
-        return $items;
+        return self::ensureAgentsNavItem($items);
+    }
+
+    /**
+     * @param  list<array{label:string,url:string,children?:list<array<string,mixed>>}>  $items
+     * @return list<array{label:string,url:string,children?:list<array<string,mixed>>}>
+     */
+    public static function ensureAgentsNavItem(array $items): array
+    {
+        foreach ($items as $item) {
+            $url = (string) ($item['url'] ?? '');
+            $label = (string) ($item['label'] ?? '');
+            if ($url === '/agents' || $label === 'نمایندگان') {
+                return $items;
+            }
+            foreach ($item['children'] ?? [] as $kid) {
+                if (((string) ($kid['url'] ?? '')) === '/agents' || ((string) ($kid['label'] ?? '')) === 'نمایندگان') {
+                    return $items;
+                }
+            }
+        }
+        $insert = ['label' => 'نمایندگان', 'url' => '/agents'];
+        $out = [];
+        $done = false;
+        foreach ($items as $item) {
+            $out[] = $item;
+            if (! $done && (((string) ($item['url'] ?? '')) === '/ai' || ((string) ($item['label'] ?? '')) === 'هوش مصنوعی')) {
+                $out[] = $insert;
+                $done = true;
+            }
+        }
+        if (! $done) {
+            $out[] = $insert;
+        }
+
+        return $out;
     }
 
     /** @return list<array{label:string,url:string,children?:list<array<string,mixed>>}> */

@@ -461,6 +461,61 @@ class StudioController
         ]);
     }
 
+    public function agents(): View
+    {
+        $state = class_exists(\App\Support\StudioAgents::class)
+            ? \App\Support\StudioAgents::state()
+            : ['items' => [], 'apply_enabled' => true, 'apply_note' => ''];
+
+        return $this->page('agents', 'نمایندگان HDD Land | فراز نت آمل', [
+            'description' => 'لیست نمایندگان رسمی فروش و پشتیبانی HDD Land در استان‌ها و شهرها.',
+            'canonical' => url('/agents'),
+            'agents' => class_exists(\App\Support\StudioAgents::class) ? \App\Support\StudioAgents::published() : [],
+            'provinces' => class_exists(\App\Support\StudioAgents::class) ? \App\Support\StudioAgents::provinces() : [],
+            'applyEnabled' => ! empty($state['apply_enabled']),
+            'applyNote' => (string) ($state['apply_note'] ?? ''),
+        ]);
+    }
+
+    public function agentsApply(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $back = url('/agents').'#agentsApply';
+        if (! class_exists(\App\Support\StudioAgents::class)) {
+            return redirect()->to($back)->withInput()->with('error', 'ثبت درخواست الان ممکن نیست.');
+        }
+        $state = \App\Support\StudioAgents::state();
+        if (empty($state['apply_enabled'])) {
+            return redirect()->to($back)->with('error', 'درخواست نمایندگی الان غیرفعال است.');
+        }
+        // Honeypot — bots fill this; humans never see it.
+        if (trim((string) $request->input('ag_hp', '')) !== '') {
+            return redirect()->to($back)->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');
+        }
+        $ipKey = 'agents-apply:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($ipKey, 6)) {
+            return redirect()->to($back)->withInput()->with('error', 'چند درخواست پشت سر هم آمد. کمی بعد دوباره بفرستید.');
+        }
+        $name = mb_substr(trim((string) $request->input('name', '')), 0, 120);
+        $phone = mb_substr(trim((string) $request->input('phone', '')), 0, 40);
+        if ($name === '' || $phone === '') {
+            return redirect()->to($back)->withInput()->with('error', 'نام و موبایل لازم است.');
+        }
+        RateLimiter::hit($ipKey, 3600);
+        $ok = \App\Support\StudioAgents::saveApplication([
+            'name' => $name,
+            'phone' => $phone,
+            'province' => mb_substr(trim((string) $request->input('province', '')), 0, 60),
+            'city' => mb_substr(trim((string) $request->input('city', '')), 0, 60),
+            'note' => mb_substr(trim((string) $request->input('note', '')), 0, 500),
+            'at' => date('c'),
+        ]);
+        if (! $ok) {
+            return redirect()->to($back)->withInput()->with('error', 'ثبت درخواست انجام نشد. دوباره تلاش کنید یا با فروش تماس بگیرید.');
+        }
+
+        return redirect()->to($back)->with('agents_ok', 'درخواست نمایندگی ثبت شد. به‌زودی تماس می‌گیریم.');
+    }
+
     public function sites(): View
     {
         return $this->page('sites', 'نرم‌افزار حسابداری و تعمیرگاه', [
@@ -599,7 +654,7 @@ JS;
         if (class_exists(\Plugins\ThemeBuilder\Plugin::class)) {
             \Plugins\ThemeBuilder\Plugin::registerViews();
         }
-        $built = in_array($slug, ['about', 'computer-accounting', 'accounting-edition', 'accounting-corporate', 'accounting-supermarket', 'accounting-shop', 'accounting-distribution', 'accounting-restaurant', 'accounting-production', 'accounting-cafe', 'accounting-service', 'accounting-office', 'accounting-contracting', 'accounting-migration', 'software-beauty', 'software-psychology', 'software-dental', 'software-physio', 'ai', 'projects', 'contact', 'accounting-type', 'design', 'design-service', 'repair', 'repair-staff', 'repair-customer'], true) ? null : $this->builderForRequest();
+        $built = in_array($slug, ['about', 'computer-accounting', 'accounting-edition', 'accounting-corporate', 'accounting-supermarket', 'accounting-shop', 'accounting-distribution', 'accounting-restaurant', 'accounting-production', 'accounting-cafe', 'accounting-service', 'accounting-office', 'accounting-contracting', 'accounting-migration', 'software-beauty', 'software-psychology', 'software-dental', 'software-physio', 'ai', 'projects', 'contact', 'agents', 'accounting-type', 'design', 'design-service', 'repair', 'repair-staff', 'repair-customer'], true) ? null : $this->builderForRequest();
         if ($built !== null) {
             $slug = 'builder';
             $title = trim((string) ($built['seo_title'] ?? '')) ?: trim((string) ($built['title'] ?? '')) ?: $title;
