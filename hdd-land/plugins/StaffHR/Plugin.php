@@ -300,11 +300,10 @@ if (! class_exists(StaffAcl::class, false)) {
                     ],
                 ],
                 'manager' => [
-                    'label' => 'مدیر',
-                    'permissions' => array_values(array_unique(array_merge(
-                        array_keys(self::permissionLabels()),
-                        ['full_site']
-                    ))),
+                    'label' => 'مدیر عملیات',
+                    'permissions' => [
+                        'sales', 'orders', 'support', 'reports', 'serials', 'products.view',
+                    ],
                 ],
                 'full_access' => [
                     'label' => 'دسترسی کامل پنل',
@@ -345,6 +344,9 @@ if (! class_exists(StaffAcl::class, false)) {
         {
             if (! $staff || empty($staff->is_active)) {
                 return false;
+            }
+            if ((string) ($staff->role ?? '') === 'manager') {
+                return in_array($permission, self::permissionsForRole('manager'), true);
             }
             $perms = self::normalizePermissions($staff->permissions ?? []);
             if (in_array('full_site', $perms, true) || in_array($permission, $perms, true)) {

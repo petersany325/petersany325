@@ -36,8 +36,12 @@ class EnsureUserIsAdmin
                 abort(403, 'دسترسی مجاز نیست.');
             }
 
-            return redirect()->to(url('/staff'))
-                ->with('error', 'به این بخش از پنل مدیریت دسترسی ندارید. از منوی پنل کارمند استفاده کنید.');
+            $home = (method_exists($user, 'isManager') && $user->isManager())
+                ? url('/manager/desk')
+                : url('/staff/desk');
+
+            return redirect()->to($home)
+                ->with('error', 'به این بخش از پنل مدیریت دسترسی ندارید. از کارتابل خودتان استفاده کنید.');
         }
 
         abort(403, 'دسترسی فقط برای مدیران.');

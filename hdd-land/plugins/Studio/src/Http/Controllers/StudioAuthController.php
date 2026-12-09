@@ -529,6 +529,9 @@ class StudioAuthController
         if ($user && method_exists($user, 'isAdmin') && $user->isAdmin()) {
             return url('/admin');
         }
+        if ($user && method_exists($user, 'isManager') && $user->isManager()) {
+            return url('/manager/desk');
+        }
 
         return url('/staff/desk');
     }

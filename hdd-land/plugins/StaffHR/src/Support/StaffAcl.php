@@ -82,11 +82,11 @@ class StaffAcl
                 ],
             ],
             'manager' => [
-                'label' => 'مدیر',
-                'permissions' => array_values(array_unique(array_merge(
-                    array_keys(self::permissionLabels()),
-                    ['full_site']
-                ))),
+                'label' => 'مدیر عملیات',
+                // بدون full_site و site.* تا ظاهر/افزونه/تنظیمات حساس خراب نشود
+                'permissions' => [
+                    'sales', 'orders', 'support', 'reports', 'serials', 'products.view',
+                ],
             ],
             'full_access' => [
                 'label' => 'دسترسی کامل پنل',
@@ -127,6 +127,10 @@ class StaffAcl
     {
         if (! $staff || empty($staff->is_active)) {
             return false;
+        }
+        // مدیر عملیات همیشه روی preset نقش قفل است (حتی اگر قبلاً full_site ذخیره شده باشد)
+        if ((string) ($staff->role ?? '') === 'manager') {
+            return in_array($permission, self::permissionsForRole('manager'), true);
         }
         $perms = self::normalizePermissions($staff->permissions ?? []);
         if (in_array('full_site', $perms, true) || in_array($permission, $perms, true)) {

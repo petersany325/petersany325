@@ -26,11 +26,14 @@ class AdminToolbar
             return null;
         }
 
+        $isManager = method_exists($user, 'isManager') && $user->isManager();
         $path = trim((string) $request->path(), '/');
         $can = static fn (string $perm) => $isAdmin || (method_exists($user, 'hasStaffPermission') && $user->hasStaffPermission($perm));
-        if ($path === 'admin' || str_starts_with($path, 'admin/') || $path === 'staff' || str_starts_with($path, 'staff/')) {
+        if ($path === 'admin' || str_starts_with($path, 'admin/') || $path === 'staff' || str_starts_with($path, 'staff/') || $path === 'manager' || str_starts_with($path, 'manager/')) {
             $ctx = [
-                'label' => str_starts_with($path, 'staff') ? 'کارتابل نماینده' : 'پنل مدیریت',
+                'label' => str_starts_with($path, 'manager')
+                    ? 'کارتابل مدیر'
+                    : (str_starts_with($path, 'staff') ? 'کارتابل نماینده' : 'پنل مدیریت'),
                 'primary' => $can('site.homepage') ? ['label' => 'تنظیمات صفحه اول', 'url' => url('/admin/studio-home')] : null,
                 'links' => [],
             ];
@@ -80,9 +83,11 @@ class AdminToolbar
             'links' => $ctx['links'],
             'design' => $design,
             'new' => $new,
-            'panel_url' => $isAdmin ? url('/admin?panel=1') : url('/staff/desk'),
-            'panel_label' => $isAdmin ? 'پنل مدیریت' : 'پنل کارمند',
-            'staff_url' => url('/staff/desk'),
+            'panel_url' => $isAdmin
+                ? url('/admin?panel=1')
+                : ($isManager ? url('/manager/desk') : url('/staff/desk')),
+            'panel_label' => $isAdmin ? 'پنل مدیریت' : ($isManager ? 'پنل مدیر' : 'پنل کارمند'),
+            'staff_url' => $isManager ? url('/manager/desk') : url('/staff/desk'),
             'account_url' => url('/account'),
             'home_url' => url('/'),
         ];
