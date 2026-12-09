@@ -85,6 +85,27 @@
           </tbody>
         </table>
       </div>
+      @if(($addonOffers ?? []) !== [])
+        <h2 style="margin-top:1.2rem">قیمت افزونه‌ها (تیکت مشتری)</h2>
+        <p class="ag-lead">تایید مدیر ورود/خروج، برنامه اندروید، پیام‌ها و تیکت‌ها و بقیه افزونه‌ها با قیمت اعلام‌شده.</p>
+        <div class="sd-table-wrap">
+          <table class="sd-table">
+            <thead><tr><th>افزونه</th><th>قیمت</th><th>عمل</th></tr></thead>
+            <tbody>
+              @foreach($addonOffers as $row)
+                <tr>
+                  <td>{{ $row['title'] }}</td>
+                  <td>{{ $row['price_label'] }}</td>
+                  <td>
+                    <a href="{{ url($row['url']) }}">جدول قیمت</a>
+                    · <a href="{{ url($row['sell_url']) }}">خرید / پرداخت</a>
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @endif
       @if(($shopOffers ?? []) !== [])
         <h2 style="margin-top:1.2rem">محصولات فروشگاه</h2>
         <div class="sd-table-wrap">
@@ -109,6 +130,9 @@
             <select name="sku" required>
               @foreach(($offers ?? []) as $row)
                 <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>
+              @endforeach
+              @foreach(($addonOffers ?? []) as $row)
+                <option value="{{ $row['sku'] }}">{{ $row['title'] }} — {{ $row['price_label'] }}</option>
               @endforeach
               @foreach(($shopOffers ?? []) as $row)
                 <option value="{{ $row['sku'] }}">{{ $row['title'] }}</option>

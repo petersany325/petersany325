@@ -147,12 +147,45 @@ class StudioOffers
         ];
     }
 
+    /**
+     * Published addon prices for customer desk / pay (from StudioPriceList).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function addons(): array
+    {
+        if (! class_exists(StudioPriceList::class)) {
+            return [];
+        }
+        $rows = [];
+        foreach (StudioPriceList::addons() as $row) {
+            $priced = StudioPriceList::find((string) $row['sku']);
+            if ($priced === null) {
+                continue;
+            }
+            $rows[] = [
+                'sku' => $priced['sku'],
+                'kind' => 'addon',
+                'slug' => $priced['sku'],
+                'title' => $priced['title'],
+                'short' => 'افزونه حسابداری کامپیوتر',
+                'url' => $priced['url'] ?: '/computer-accounting#prices',
+                'sell_url' => '/pay/start?sku='.$priced['sku'],
+                'price' => (string) (int) $priced['price'],
+                'price_label' => $priced['price_label'],
+                'commission' => 8,
+            ];
+        }
+
+        return $rows;
+    }
+
     /** @return list<array<string, mixed>> */
     public static function catalog(): array
     {
         $saved = class_exists(StudioStaffDesk::class) ? StudioStaffDesk::priceMap() : [];
         $rows = [];
-        foreach (array_merge(self::design(), self::software()) as $row) {
+        foreach (array_merge(self::design(), self::software(), self::addons()) as $row) {
             $over = $saved[$row['sku']] ?? null;
             if (is_array($over)) {
                 if (($over['price'] ?? null) !== null && (int) $over['price'] > 0) {
@@ -175,6 +208,23 @@ class StudioOffers
         foreach (self::catalog() as $row) {
             if (($row['sku'] ?? '') === $sku) {
                 return $row;
+            }
+        }
+        if (class_exists(StudioPriceList::class)) {
+            $priced = StudioPriceList::find($sku);
+            if ($priced !== null) {
+                return [
+                    'sku' => $priced['sku'],
+                    'kind' => $priced['kind'] ?? 'addon',
+                    'slug' => $priced['sku'],
+                    'title' => $priced['title'],
+                    'short' => '',
+                    'url' => $priced['url'] ?: '/computer-accounting#prices',
+                    'sell_url' => '/pay/start?sku='.$priced['sku'],
+                    'price' => (string) (int) $priced['price'],
+                    'price_label' => $priced['price_label'],
+                    'commission' => 8,
+                ];
             }
         }
 

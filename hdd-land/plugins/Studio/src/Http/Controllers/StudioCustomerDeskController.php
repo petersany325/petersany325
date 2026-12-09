@@ -252,6 +252,7 @@ class StudioCustomerDeskController
             'menu' => $pick(fn () => StudioCustomerDesk::menu(), []),
             'mobileMenu' => $pick(fn () => StudioCustomerDesk::mobileMenu(), []),
             'offers' => $pick(fn () => array_merge(StudioOffers::software(), StudioOffers::design()), []),
+            'addonOffers' => $pick(fn () => StudioOffers::addons(), []),
             'shopOffers' => $pick(fn () => StudioPlugins::shopProducts(), []),
             'orders' => $pick(fn () => StudioPlugins::orders($uid), []),
             'invoices' => $pick(fn () => StudioPlugins::invoices($uid), []),
