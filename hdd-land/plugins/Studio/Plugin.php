@@ -40,6 +40,7 @@ class Plugin extends BasePlugin
         return [
             ['label' => 'صفحه‌ساز منوها', 'url' => '/admin/page-builder'],
             ['label' => 'صفحه اول استودیو', 'url' => '/admin/studio-home'],
+            ['label' => 'نمایندگان سایت', 'url' => '/admin/studio-agents'],
             ['label' => 'حسابداری و مدیریت', 'url' => '/admin/studio-ops'],
             ['label' => 'پیامک ورود سایت', 'url' => '/admin/studio-sms'],
             ['label' => 'تنظیمات چت آنلاین', 'url' => '/admin/studio-chat'],
@@ -102,6 +103,7 @@ class Plugin extends BasePlugin
         $files = [
             base_path('app/Support/SiteHost.php'),
             base_path('app/Support/StudioHomeConfig.php'),
+            base_path('app/Support/StudioAgents.php'),
             base_path('app/Support/StudioProductMenus.php'),
             base_path('app/Support/StudioAccountingCopy.php'),
             base_path('app/Support/StudioComputerMenu.php'),
@@ -137,6 +139,7 @@ class Plugin extends BasePlugin
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'StudioSupportController.php',
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'StudioCustomerDeskController.php',
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'Admin'.DIRECTORY_SEPARATOR.'StudioHomeController.php',
+            __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'Admin'.DIRECTORY_SEPARATOR.'StudioAgentsController.php',
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'StudioChatController.php',
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'Admin'.DIRECTORY_SEPARATOR.'StudioChatAdminController.php',
             __DIR__.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'Http'.DIRECTORY_SEPARATOR.'Controllers'.DIRECTORY_SEPARATOR.'Admin'.DIRECTORY_SEPARATOR.'StudioSmsController.php',

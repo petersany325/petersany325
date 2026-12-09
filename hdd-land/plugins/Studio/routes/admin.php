@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Plugins\Studio\src\Http\Controllers\Admin\StudioAgentsController;
 use Plugins\Studio\src\Http\Controllers\Admin\StudioChatAdminController;
 use Plugins\Studio\src\Http\Controllers\Admin\StudioHomeController;
 use Plugins\Studio\src\Http\Controllers\Admin\StudioOpsController;
@@ -9,6 +10,8 @@ use Plugins\ThemeBuilder\src\Http\Controllers\Admin\PageBuilderController;
 
 Route::get('studio-home', [StudioHomeController::class, 'edit'])->name('studio-home');
 Route::post('studio-home', [StudioHomeController::class, 'update'])->name('studio-home.save');
+Route::get('studio-agents', [StudioAgentsController::class, 'edit'])->name('studio-agents');
+Route::post('studio-agents', [StudioAgentsController::class, 'update'])->name('studio-agents.save');
 Route::get('studio-ops', [StudioOpsController::class, 'edit'])->name('studio-ops');
 Route::post('studio-ops/approve', [StudioOpsController::class, 'approve'])->name('studio-ops.approve');
 Route::post('studio-ops/install', [StudioOpsController::class, 'install'])->name('studio-ops.install');

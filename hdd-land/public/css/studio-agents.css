@@ -1,0 +1,80 @@
+/* Public agents directory — matches studio agency palette (dark navy + accent). */
+.ag-agents{
+  --ag-agents-card:#121428;
+  --ag-agents-line:#262a4a;
+  --ag-agents-muted:#b8bddf;
+  --ag-agents-soft:#171a33;
+  padding:2rem 0 3rem;
+}
+.ag-agents .ag-kicker{margin:0 0 .35rem;color:var(--ag-accent,#7c5cff);font-size:.72rem;font-weight:800}
+.ag-agents h1{margin:0 0 .55rem;font-size:clamp(1.45rem,3.2vw,2rem);font-weight:850;letter-spacing:-.02em;color:#eef2ff}
+.ag-agents .ag-lead{margin:0;max-width:42rem;color:var(--ag-agents-muted);font-size:.92rem;line-height:1.75}
+.ag-agents__hero{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,.75fr);gap:1.4rem;align-items:stretch;
+  margin-bottom:1.35rem;
+}
+.ag-agents__cta{
+  background:linear-gradient(165deg,rgba(124,92,255,.22),var(--ag-agents-card) 48%);
+  border:1px solid var(--ag-accent,#7c5cff);
+  border-radius:18px;padding:1.05rem 1.1rem;
+  display:flex;flex-direction:column;justify-content:space-between;gap:.85rem;
+  box-shadow:0 16px 36px rgba(124,92,255,.14);
+}
+.ag-agents__cta strong{display:block;color:#fff;font-size:.95rem;margin-bottom:.35rem}
+.ag-agents__cta p{margin:0;color:var(--ag-agents-muted);font-size:.8rem;line-height:1.65}
+.ag-agents__cta .row{display:flex;flex-wrap:wrap;gap:.45rem}
+.ag-agents__tools{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;
+  margin:0 0 1rem;padding:0;
+}
+.ag-agents__tools label{display:grid;gap:.3rem;font-size:.74rem;color:var(--ag-agents-muted);font-weight:700}
+.ag-agents__tools input,
+.ag-agents__tools select{
+  width:100%;background:#070b18;border:1px solid var(--ag-agents-line);border-radius:12px;
+  padding:.65rem .75rem;color:#eef2ff;font:inherit;font-size:.86rem;
+}
+.ag-agents__tools input:focus,
+.ag-agents__tools select:focus{outline:2px solid rgba(124,92,255,.35);border-color:var(--ag-accent,#7c5cff)}
+.ag-agents__list{display:grid;gap:.75rem}
+.ag-agents__card{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.9rem;align-items:center;
+  background:var(--ag-agents-card);border:1px solid var(--ag-agents-line);border-radius:16px;padding:.95rem 1rem;
+}
+.ag-agents__av{
+  width:2.7rem;height:2.7rem;border-radius:14px;display:grid;place-items:center;
+  background:rgba(124,92,255,.18);color:var(--ag-accent,#7c5cff);font-weight:850;font-size:.95rem;
+}
+.ag-agents__card h2{margin:0 0 .28rem;font-size:.95rem;color:#fff;font-weight:800}
+.ag-agents__meta{margin:0;color:var(--ag-agents-muted);font-size:.78rem;line-height:1.55}
+.ag-agents__tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.45rem}
+.ag-agents__tag{
+  font-size:.68rem;font-weight:800;color:#cfc4ff;background:rgba(124,92,255,.16);
+  border:1px solid rgba(124,92,255,.28);border-radius:999px;padding:.12rem .5rem;
+}
+.ag-agents__acts{display:flex;flex-direction:column;gap:.4rem;min-width:7.2rem}
+.ag-agents__empty{
+  border:1px dashed var(--ag-agents-line);border-radius:16px;padding:1.2rem;text-align:center;
+  color:var(--ag-agents-muted);background:var(--ag-agents-soft);
+}
+.ag-agents__apply{
+  margin-top:1.4rem;background:var(--ag-agents-card);border:1px solid var(--ag-agents-line);
+  border-radius:18px;padding:1.1rem 1.15rem;
+}
+.ag-agents__apply h2{margin:0 0 .4rem;font-size:1.05rem;color:#fff}
+.ag-agents__apply > p{margin:0 0 .9rem;color:var(--ag-agents-muted);font-size:.84rem;line-height:1.65}
+.ag-agents__form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.ag-agents__form label{display:grid;gap:.28rem;font-size:.76rem;color:var(--ag-agents-muted);font-weight:700}
+.ag-agents__form input,
+.ag-agents__form textarea,
+.ag-agents__form select{
+  width:100%;background:#070b18;border:1px solid var(--ag-agents-line);border-radius:12px;
+  padding:.62rem .7rem;color:#eef2ff;font:inherit;font-size:.86rem;
+}
+.ag-agents__form .full{grid-column:1 / -1}
+.ag-agents__form .actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.2rem}
+@media (max-width:860px){
+  .ag-agents__hero{grid-template-columns:1fr}
+  .ag-agents__card{grid-template-columns:auto minmax(0,1fr)}
+  .ag-agents__acts{grid-column:1 / -1;flex-direction:row}
+  .ag-agents__form{grid-template-columns:1fr}
+}

@@ -179,6 +179,10 @@
 @include('studio::contact-page')
 @endif
 
+@if($slug === 'agents')
+@include('studio::agents-page')
+@endif
+
 @if($slug === 'sites')
 <section class="ag-page">
   <div class="ag-wrap">

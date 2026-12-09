@@ -50,6 +50,8 @@ Route::get('/computer-accounting/{slug}', [StudioController::class, 'computerAcc
 Route::get('/projects', [StudioController::class, 'projects'])->name('studio.projects');
 Route::get('/receipt-software', [StudioController::class, 'receiptSoftware'])->name('studio.receipt');
 Route::get('/contact', [StudioController::class, 'contact'])->name('studio.contact');
+Route::get('/agents', [StudioController::class, 'agents'])->name('studio.agents');
+Route::post('/agents/apply', [StudioController::class, 'agentsApply'])->name('studio.agents.apply');
 
 Route::get('/repair-shop', [StudioController::class, 'repairShop'])->name('studio.repair');
 Route::get('/repair-shop/staff-menu', [StudioController::class, 'repairStaffMenu'])->name('studio.repair.staff');
