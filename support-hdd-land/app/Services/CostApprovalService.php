@@ -72,8 +72,19 @@ class CostApprovalService
             return ['ok' => false, 'message' => 'مبلغ مرحله هزینه باید بیشتر از صفر باشد.'];
         }
 
-        if (! $reception->customer?->phone) {
-            return ['ok' => false, 'message' => 'شماره موبایل مشتری برای ارسال لینک موجود نیست.'];
+        $smsRoute = ReceiptSmsRouting::customerAudience(
+            $reception->admission_type,
+            $reception->customer?->phone,
+            Auth::user()?->phone,
+            ReceiptSmsRouting::isExitEvent(null, $reception->status, true)
+        );
+        if (! $smsRoute['phone']) {
+            return [
+                'ok' => false,
+                'message' => $smsRoute['audience'] === 'representative'
+                    ? $smsRoute['missing']
+                    : 'شماره موبایل مشتری برای ارسال لینک موجود نیست.',
+            ];
         }
 
         $plainToken = Str::random(48);
@@ -183,8 +194,9 @@ class CostApprovalService
             ? 'لینک تأیید مرحله «'.$stage->stage_label.'» ساخته شد (نسخه '.$approval->version.').'
             : 'لینک تأیید هزینه ساخته شد (نسخه '.$approval->version.').';
         if ($sendSms) {
+            $who = ($smsResult['audience'] ?? '') === 'representative' ? 'نماینده' : 'مشتری';
             $msg .= ($smsResult['ok'] ?? false)
-                ? ' پیامک لینک برای مشتری ارسال شد.'
+                ? ' پیامک لینک برای '.$who.' ارسال شد.'
                 : ' پیامک ناموفق: '.($smsResult['message'] ?? '');
         }
 
@@ -445,6 +457,7 @@ class CostApprovalService
         return [
             'ok' => (bool) ($result['ok'] ?? false),
             'message' => $result['message'] ?? '',
+            'audience' => $route['audience'],
             'log' => $log,
         ];
     }

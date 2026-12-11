@@ -137,11 +137,14 @@ class DeliveryController extends Controller
 
         $allRepresentative = $receptions->isNotEmpty()
             && $receptions->every(fn (Reception $r) => ReceiptSmsRouting::isRepresentativeAdmission($r->admission_type));
-        $preferred = $this->normalizePhone(
-            ReceiptSmsRouting::groupExitPhone($allRepresentative, $phone, Auth::user()?->phone)
-        );
-        if (strlen($preferred) >= 10) {
-            $phone = $preferred;
+        $smsPhone = $phone;
+        if ($allRepresentative) {
+            $preferred = $this->normalizePhone(
+                ReceiptSmsRouting::groupExitPhone(true, $phone, Auth::user()?->phone)
+            );
+            if (strlen($preferred) >= 10) {
+                $smsPhone = $preferred;
+            }
         }
 
         $custodyBlocked = $receptions->filter(function (Reception $r) use ($gate) {
@@ -206,10 +209,11 @@ class DeliveryController extends Controller
 
         $smsNote = '';
         if ($request->boolean('send_sms', true)) {
-            $audience = ($allRepresentative && $this->normalizePhone((string) (Auth::user()?->phone ?? '')) === $phone)
+            $actorPhone = $this->normalizePhone((string) (Auth::user()?->phone ?? ''));
+            $audience = ($allRepresentative && $actorPhone !== '' && $smsPhone === $actorPhone)
                 ? 'representative'
                 : 'customer';
-            $result = $sms->sendGroupDeliverySms($phone, $data['pickup_name'], $receptions, $audience);
+            $result = $sms->sendGroupDeliverySms($smsPhone, $data['pickup_name'], $receptions, $audience);
             $batch->update(['sms_sent' => (bool) ($result['ok'] ?? false)]);
             $smsNote = ($result['ok'] ?? false)
                 ? ' پیامک تحویل ارسال شد.'

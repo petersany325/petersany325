@@ -231,8 +231,13 @@ class SmsNotificationService
                 force: $force || $requires
             );
             if ($result['ok'] ?? false) {
+                $smsOk = array_key_exists('sms_ok', $result)
+                    ? (bool) $result['sms_ok']
+                    : true;
+
                 return [
-                    'ok' => true,
+                    'ok' => $smsOk,
+                    'sms_ok' => $smsOk,
                     'message' => $result['message'] ?? 'لینک تأیید هزینه ارسال شد.',
                     'log' => $result['log'] ?? null,
                     'approval' => $result['approval'] ?? null,
