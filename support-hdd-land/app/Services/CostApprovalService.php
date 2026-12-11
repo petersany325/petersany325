@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 use App\Support\CostApprovalSettings;
+use App\Support\ReceiptSmsRouting;
 use App\Services\ReceptionLifecycleService;
 
 class CostApprovalService
@@ -71,7 +72,12 @@ class CostApprovalService
             return ['ok' => false, 'message' => 'مبلغ مرحله هزینه باید بیشتر از صفر باشد.'];
         }
 
-        if (! $reception->customer?->phone) {
+        $representativeExit = ReceiptSmsRouting::isRepresentativeAdmission($reception->admission_type)
+            && ReceiptSmsRouting::isExitEvent(null, $reception->status, true);
+        // Ordinary receipts still need the customer phone before a link is stored.
+        // A representative exit must keep the link even when the signed-in user has
+        // no phone and no SMS was requested; the text itself never falls back to the customer.
+        if (! $representativeExit && ! $reception->customer?->phone) {
             return ['ok' => false, 'message' => 'شماره موبایل مشتری برای ارسال لینک موجود نیست.'];
         }
 
@@ -182,8 +188,9 @@ class CostApprovalService
             ? 'لینک تأیید مرحله «'.$stage->stage_label.'» ساخته شد (نسخه '.$approval->version.').'
             : 'لینک تأیید هزینه ساخته شد (نسخه '.$approval->version.').';
         if ($sendSms) {
+            $who = ($smsResult['audience'] ?? '') === 'representative' ? 'نماینده' : 'مشتری';
             $msg .= ($smsResult['ok'] ?? false)
-                ? ' پیامک لینک برای مشتری ارسال شد.'
+                ? ' پیامک لینک برای '.$who.' ارسال شد.'
                 : ' پیامک ناموفق: '.($smsResult['message'] ?? '');
         }
 
@@ -399,9 +406,15 @@ class CostApprovalService
         }
 
         $rule = SmsStatusRule::findOnPrice();
-        $phone = $reception->customer?->phone;
+        $route = ReceiptSmsRouting::customerAudience(
+            $reception->admission_type,
+            $reception->customer?->phone,
+            Auth::user()?->phone,
+            ReceiptSmsRouting::isExitEvent($rule?->status_key, $reception->status, true)
+        );
+        $phone = $route['phone'];
         if (! $phone) {
-            return ['ok' => false, 'message' => 'شماره موبایل مشتری موجود نیست.'];
+            return ['ok' => false, 'message' => $route['missing']];
         }
 
         $shop = AppSetting::getValue('invoice_shop_name', 'سرزمین هارد');
@@ -429,7 +442,7 @@ class CostApprovalService
             'sent_by' => Auth::id(),
             'phone' => $phone,
             'status_key' => 'cost_approval',
-            'audience' => 'customer',
+            'audience' => $route['audience'],
             'message' => $message,
             'ok' => (bool) ($result['ok'] ?? false),
             'provider_message' => $result['message'] ?? null,
@@ -438,6 +451,7 @@ class CostApprovalService
         return [
             'ok' => (bool) ($result['ok'] ?? false),
             'message' => $result['message'] ?? '',
+            'audience' => $route['audience'],
             'log' => $log,
         ];
     }

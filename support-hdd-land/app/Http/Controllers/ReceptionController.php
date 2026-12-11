@@ -466,7 +466,9 @@ class ReceptionController extends Controller
         if ($request->boolean('send_price_sms') || $priceJustSet) {
             $priceResult = $smsNotifications->sendOnPriceSet($reception, $request->boolean('send_price_sms') || $priceJustSet);
             if ($priceResult && ($priceResult['ok'] ?? false)) {
-                $msg .= ' پیامک مبلغ برای مشتری ارسال شد.';
+                $msg .= ' پیامک مبلغ ارسال شد.';
+            } elseif ($priceResult && ! ($priceResult['skipped'] ?? false) && ($priceResult['message'] ?? '') !== '') {
+                $msg .= ' '.($priceResult['message']);
             }
         }
 
@@ -565,7 +567,9 @@ class ReceptionController extends Controller
                 $request->boolean('send_price_sms') || $priceJustSet
             );
             if ($priceResult && ($priceResult['ok'] ?? false)) {
-                $msg .= ' پیامک مبلغ برای مشتری ارسال شد.';
+                $msg .= ' پیامک مبلغ ارسال شد.';
+            } elseif ($priceResult && ! ($priceResult['skipped'] ?? false) && ($priceResult['message'] ?? '') !== '') {
+                $msg .= ' '.($priceResult['message']);
             }
         }
 
