@@ -72,19 +72,13 @@ class CostApprovalService
             return ['ok' => false, 'message' => 'مبلغ مرحله هزینه باید بیشتر از صفر باشد.'];
         }
 
-        $smsRoute = ReceiptSmsRouting::customerAudience(
-            $reception->admission_type,
-            $reception->customer?->phone,
-            Auth::user()?->phone,
-            ReceiptSmsRouting::isExitEvent(null, $reception->status, true)
-        );
-        if (! $smsRoute['phone']) {
-            return [
-                'ok' => false,
-                'message' => $smsRoute['audience'] === 'representative'
-                    ? $smsRoute['missing']
-                    : 'شماره موبایل مشتری برای ارسال لینک موجود نیست.',
-            ];
+        $representativeExit = ReceiptSmsRouting::isRepresentativeAdmission($reception->admission_type)
+            && ReceiptSmsRouting::isExitEvent(null, $reception->status, true);
+        // Ordinary receipts still need the customer phone before a link is stored.
+        // A representative exit must keep the link even when the signed-in user has
+        // no phone and no SMS was requested; the text itself never falls back to the customer.
+        if (! $representativeExit && ! $reception->customer?->phone) {
+            return ['ok' => false, 'message' => 'شماره موبایل مشتری برای ارسال لینک موجود نیست.'];
         }
 
         $plainToken = Str::random(48);
