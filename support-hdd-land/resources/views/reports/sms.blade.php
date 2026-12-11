@@ -102,7 +102,7 @@
                                 </div>
                             @else — @endif
                         </td>
-                        <td>{{ $log->audience === 'coworker' ? 'همکار' : 'مشتری' }}
+                        <td>{{ $log->audience === 'coworker' ? 'همکار' : ($log->audience === 'representative' ? 'نماینده' : 'مشتری') }}
                             <div class="muted" style="font-size:10px;">{{ $log->customer?->name }}</div>
                         </td>
                         <td dir="ltr">{{ $log->phone }}</td>

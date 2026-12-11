@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 use App\Support\CostApprovalSettings;
+use App\Support\ReceiptSmsRouting;
 use App\Services\ReceptionLifecycleService;
 
 class CostApprovalService
@@ -399,9 +400,15 @@ class CostApprovalService
         }
 
         $rule = SmsStatusRule::findOnPrice();
-        $phone = $reception->customer?->phone;
+        $route = ReceiptSmsRouting::customerAudience(
+            $reception->admission_type,
+            $reception->customer?->phone,
+            Auth::user()?->phone,
+            ReceiptSmsRouting::isExitEvent($rule?->status_key, $reception->status, true)
+        );
+        $phone = $route['phone'];
         if (! $phone) {
-            return ['ok' => false, 'message' => 'شماره موبایل مشتری موجود نیست.'];
+            return ['ok' => false, 'message' => $route['missing']];
         }
 
         $shop = AppSetting::getValue('invoice_shop_name', 'سرزمین هارد');
@@ -429,7 +436,7 @@ class CostApprovalService
             'sent_by' => Auth::id(),
             'phone' => $phone,
             'status_key' => 'cost_approval',
-            'audience' => 'customer',
+            'audience' => $route['audience'],
             'message' => $message,
             'ok' => (bool) ($result['ok'] ?? false),
             'provider_message' => $result['message'] ?? null,

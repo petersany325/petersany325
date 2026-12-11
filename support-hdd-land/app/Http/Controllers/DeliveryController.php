@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DeliveryBatch;
 use App\Models\Reception;
 use App\Services\AccountingService;
+use App\Support\ReceiptSmsRouting;
 use App\Services\ReceptionCustodyGate;
 use App\Services\SmsNotificationService;
 use Illuminate\Http\Request;
@@ -134,6 +135,15 @@ class DeliveryController extends Controller
             ->whereIn('id', $receptions->pluck('id'))
             ->get();
 
+        $allRepresentative = $receptions->isNotEmpty()
+            && $receptions->every(fn (Reception $r) => ReceiptSmsRouting::isRepresentativeAdmission($r->admission_type));
+        $preferred = $this->normalizePhone(
+            ReceiptSmsRouting::groupExitPhone($allRepresentative, $phone, Auth::user()?->phone)
+        );
+        if (strlen($preferred) >= 10) {
+            $phone = $preferred;
+        }
+
         $custodyBlocked = $receptions->filter(function (Reception $r) use ($gate) {
             return $r->status !== 'delivered' && $gate->deliveryBlockReason($r);
         });
@@ -196,7 +206,10 @@ class DeliveryController extends Controller
 
         $smsNote = '';
         if ($request->boolean('send_sms', true)) {
-            $result = $sms->sendGroupDeliverySms($phone, $data['pickup_name'], $receptions);
+            $audience = ($allRepresentative && $this->normalizePhone((string) (Auth::user()?->phone ?? '')) === $phone)
+                ? 'representative'
+                : 'customer';
+            $result = $sms->sendGroupDeliverySms($phone, $data['pickup_name'], $receptions, $audience);
             $batch->update(['sms_sent' => (bool) ($result['ok'] ?? false)]);
             $smsNote = ($result['ok'] ?? false)
                 ? ' پیامک تحویل ارسال شد.'

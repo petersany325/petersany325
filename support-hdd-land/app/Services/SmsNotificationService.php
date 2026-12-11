@@ -6,6 +6,7 @@ use App\Models\AppSetting;
 use App\Models\Reception;
 use App\Models\SmsLog;
 use App\Models\SmsStatusRule;
+use App\Support\ReceiptSmsRouting;
 use Illuminate\Support\Facades\Auth;
 
 class SmsNotificationService
@@ -92,15 +93,26 @@ class SmsNotificationService
 
         $notes = [];
         $customerOk = null;
+        $route = ReceiptSmsRouting::customerAudience(
+            $reception->admission_type,
+            null,
+            null,
+            ReceiptSmsRouting::isExitEvent($rule->status_key, $reception->status, (bool) $rule->on_price)
+        );
 
         if ($force || $rule->auto_send) {
             $customerOk = $this->dispatch($reception, $rule, 'customer', (string) $rule->message_template);
+            $sentLabel = ($customerOk['audience'] ?? '') === 'representative'
+                ? 'پیامک نماینده ارسال شد'
+                : 'پیامک مشتری ارسال شد';
+            $failLabel = ($customerOk['audience'] ?? '') === 'representative' ? 'پیامک نماینده' : 'پیامک مشتری';
             $notes[] = ($customerOk['ok'] ?? false)
-                ? 'پیامک مشتری ارسال شد'
-                : ('پیامک مشتری: '.($customerOk['message'] ?? 'ناموفق'));
+                ? $sentLabel
+                : ($failLabel.': '.($customerOk['message'] ?? 'ناموفق'));
         }
 
-        if ($rule->send_coworker && trim((string) $rule->coworker_message_template) !== '') {
+        // Representative receipts have one recipient. The coworker toggle stays for everyone else.
+        if (! $route['exclusive'] && $rule->send_coworker && trim((string) $rule->coworker_message_template) !== '') {
             $coworker = $this->dispatch($reception, $rule, 'coworker', (string) $rule->coworker_message_template);
             $notes[] = ($coworker['ok'] ?? false)
                 ? 'پیامک همکار ارسال شد'
@@ -123,15 +135,22 @@ class SmsNotificationService
         if ($audience === 'coworker') {
             $phone = $reception->technician?->phone;
             if (! $phone) {
-                return ['ok' => false, 'message' => 'شماره تعمیرکار/همکار موجود نیست.'];
+                return ['ok' => false, 'audience' => 'coworker', 'message' => 'شماره تعمیرکار/همکار موجود نیست.'];
             }
         } else {
-            $phone = $reception->customer?->phone;
+            $route = ReceiptSmsRouting::customerAudience(
+                $reception->admission_type,
+                $reception->customer?->phone,
+                Auth::user()?->phone,
+                ReceiptSmsRouting::isExitEvent($rule->status_key, $reception->status, (bool) $rule->on_price)
+            );
+            $audience = $route['audience'];
+            $phone = $route['phone'];
             if (! $phone) {
-                return ['ok' => false, 'message' => 'شماره موبایل مشتری موجود نیست.'];
+                return ['ok' => false, 'audience' => $audience, 'message' => $route['missing']];
             }
             if (trim($template) === '') {
-                return ['ok' => false, 'skipped' => true, 'message' => 'متن پیامک مشتری خالی است.'];
+                return ['ok' => false, 'skipped' => true, 'audience' => $audience, 'message' => 'متن پیامک مشتری خالی است.'];
             }
         }
 
@@ -154,6 +173,7 @@ class SmsNotificationService
         return [
             'ok' => (bool) ($result['ok'] ?? false),
             'message' => $result['message'] ?? '',
+            'audience' => $audience,
             'log' => $log,
         ];
     }
@@ -242,7 +262,7 @@ class SmsNotificationService
     /**
      * SMS for group delivery — send to pickup phone using delivered template (or custom text).
      */
-    public function sendGroupDeliverySms(string $phone, string $pickupName, $receptions): array
+    public function sendGroupDeliverySms(string $phone, string $pickupName, $receptions, string $audience = 'customer'): array
     {
         if (! $this->masterEnabled()) {
             return ['ok' => false, 'skipped' => true, 'message' => 'ارسال پیامک خاموش است.'];
@@ -271,7 +291,7 @@ class SmsNotificationService
             'sent_by' => Auth::id(),
             'phone' => $phone,
             'status_key' => 'group_delivery',
-            'audience' => 'customer',
+            'audience' => $audience,
             'message' => $message,
             'ok' => (bool) ($result['ok'] ?? false),
             'provider_message' => $result['message'] ?? null,
