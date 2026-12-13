@@ -12,8 +12,13 @@
     <section class="auth-card">
       <p class="eyebrow">ادمین</p>
       <h1>درگاه پیامک نیازپرداز</h1>
-      <p>کلید API را اینجا وارد کنید؛ روی سرور در <code>server/sms-config.json</code> ذخیره می‌شود و داخل مرورگر نمی‌ماند.</p>
+      <p>برای خواندن و ذخیره تنظیمات، توکن ادمین لازم است. کلید API روی سرور در <code>server/sms-config.json</code> می‌ماند.</p>
       <form class="auth-form" id="smsForm">
+        <label class="auth-field">توکن ادمین
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="admin_token" type="password" name="admin_token" autocomplete="off" dir="ltr" required />
+          </span>
+        </label>
         <label class="auth-field">کلید API (X-API-KEY)
           <span class="auth-pill"><span class="auth-pill-glow"></span>
             <input id="api_key" type="password" name="api_key" autocomplete="off" dir="ltr" placeholder="از پنل login.niazpardaz.ir" />
@@ -34,6 +39,11 @@
             <input id="password" type="password" name="password" />
           </span>
         </label>
+        <label class="auth-field">کد کارمندی (برای نقش staff)
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="staff_code" type="password" name="staff_code" autocomplete="off" dir="ltr" />
+          </span>
+        </label>
         <label class="auth-field">آدرس API
           <span class="auth-pill"><span class="auth-pill-glow"></span>
             <input id="base_url" type="url" name="base_url" dir="ltr" value="https://login.niazpardaz.ir/api/v2/RestWebApi" />
@@ -41,6 +51,7 @@
         </label>
         <p class="auth-status" id="smsStatus" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">ذخیره تنظیمات</button>
+        <button class="btn btn-ghost btn-block" id="loadCfg" type="button">خواندن تنظیمات</button>
         <button class="btn btn-ghost btn-block" id="testSms" type="button">ارسال پیامک تست لینک نصب</button>
       </form>
     </section>
@@ -49,33 +60,56 @@
     var sms = "../server/sms.php";
     var statusEl = document.getElementById("smsStatus");
     function note(t, ok) { statusEl.hidden = false; statusEl.textContent = t; statusEl.className = "auth-status " + (ok ? "is-ok" : "is-err"); }
-    fetch(sms + "?action=get-config").then(function (r) { return r.json(); }).then(function (d) {
-      if (!d.config) return;
-      document.getElementById("from_number").value = d.config.from_number || "";
-      document.getElementById("username").value = d.config.username || "";
-      document.getElementById("base_url").value = d.config.base_url || "";
-      if (d.config.api_key_set) note("کلید API روی سرور ذخیره شده است.", true);
-    }).catch(function () {});
+    function token() { return document.getElementById("admin_token").value; }
+    function rememberToken() {
+      try { localStorage.setItem("parzin_sms_admin", token()); } catch (e) {}
+    }
+    try {
+      var saved = localStorage.getItem("parzin_sms_admin");
+      if (saved) document.getElementById("admin_token").value = saved;
+    } catch (e) {}
+    function loadConfig() {
+      rememberToken();
+      fetch(sms + "?action=get-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Parzin-Admin": token() },
+        body: JSON.stringify({ admin_token: token() })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) { note(d.message || "دسترسی رد شد", false); return; }
+        document.getElementById("from_number").value = d.config.from_number || "";
+        document.getElementById("username").value = d.config.username || "";
+        document.getElementById("base_url").value = d.config.base_url || "";
+        note(d.config.api_key_set ? "کلید API روی سرور ذخیره شده است." : "کلید API هنوز خالی است.", true);
+      }).catch(function () { note("خواندن تنظیمات ممکن نشد.", false); });
+    }
+    document.getElementById("loadCfg").addEventListener("click", loadConfig);
     document.getElementById("smsForm").addEventListener("submit", function (e) {
       e.preventDefault();
+      rememberToken();
       var body = {
+        admin_token: token(),
         api_key: document.getElementById("api_key").value,
         from_number: document.getElementById("from_number").value,
         username: document.getElementById("username").value,
         password: document.getElementById("password").value,
+        staff_code: document.getElementById("staff_code").value,
         base_url: document.getElementById("base_url").value
       };
-      fetch(sms + "?action=save-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); })
+      fetch(sms + "?action=save-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Parzin-Admin": token() },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json(); })
         .then(function (d) { note(d.message || "ذخیره شد", d.ok); });
     });
     document.getElementById("testSms").addEventListener("click", function () {
+      rememberToken();
       var phone = window.prompt("شماره موبایل تست (09…)");
       if (!phone) return;
       fetch(sms + "?action=send-install", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone, url: location.origin + "/index.html" })
+        headers: { "Content-Type": "application/json", "X-Parzin-Admin": token() },
+        body: JSON.stringify({ admin_token: token(), phone: phone, url: location.origin + "/index.html" })
       }).then(function (r) { return r.json(); }).then(function (d) { note((d.message || "") + (d.raw ? " — " + d.raw : ""), d.ok); });
     });
   </script>

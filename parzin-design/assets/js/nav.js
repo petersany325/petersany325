@@ -15,6 +15,7 @@
 
   var nav = document.getElementById("navLinks");
   if (!nav) return;
+  // Rebuild chip markup even when static fallback links exist.
   nav.innerHTML = window.PARZIN_NAV.map(function (item) {
     var cls = "nav-chip" + (item.cta ? " is-cta" : "");
     return '<a class="' + cls + '" href="' + item.href + '"><span class="nav-chip-glow" aria-hidden="true"></span><span class="nav-chip-label">' + item.label + "</span></a>";
