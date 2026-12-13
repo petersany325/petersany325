@@ -23,22 +23,32 @@ class Installer
     {
         $envPath = base_path('.env');
         $example = base_path('.env.example');
-        if (! File::exists($envPath) && File::exists($example)) {
-            File::copy($example, $envPath);
-        }
-        if (! File::exists($envPath)) {
-            File::put($envPath, "APP_NAME=Parzin\nAPP_ENV=production\nAPP_DEBUG=false\n");
+        try {
+            if (! File::exists($envPath) && File::exists($example)) {
+                File::copy($example, $envPath);
+            }
+            if (! File::exists($envPath)) {
+                File::put($envPath, "APP_NAME=Parzin\nAPP_ENV=production\nAPP_DEBUG=false\n");
+            }
+        } catch (Throwable) {
+            // Install screen reports writability; do not crash bootstrap.
         }
 
-        // Copied .env.example is local/debug; never leave that on an uninstalled host.
-        self::writeEnv([
-            'APP_ENV' => 'production',
-            'APP_DEBUG' => 'false',
-        ]);
         config([
             'app.env' => 'production',
             'app.debug' => false,
         ]);
+
+        try {
+            if (self::envNeedsProductionHardening($envPath)) {
+                self::writeEnv([
+                    'APP_ENV' => 'production',
+                    'APP_DEBUG' => 'false',
+                ]);
+            }
+        } catch (Throwable) {
+            // Keep the install form reachable when .env is not writable.
+        }
 
         $key = (string) config('app.key');
         if ($key !== '') {
@@ -46,11 +56,15 @@ class Installer
         }
 
         $appKey = 'base64:'.base64_encode(random_bytes(32));
-        self::writeEnv([
-            'APP_KEY' => $appKey,
-            'SESSION_DRIVER' => 'file',
-            'CACHE_STORE' => 'file',
-        ]);
+        try {
+            self::writeEnv([
+                'APP_KEY' => $appKey,
+                'SESSION_DRIVER' => 'file',
+                'CACHE_STORE' => 'file',
+            ]);
+        } catch (Throwable) {
+            // In-memory key is enough to render the installer.
+        }
         config([
             'app.key' => $appKey,
             'session.driver' => 'file',
@@ -194,17 +208,52 @@ class Installer
             File::put($path, '');
         }
 
-        $content = File::get($path);
-        foreach ($values as $key => $value) {
-            $escaped = self::envValue($value);
-            $line = $key.'='.$escaped;
-            if (preg_match("/^{$key}=.*/m", $content)) {
-                $content = preg_replace("/^{$key}=.*/m", $line, $content);
-            } else {
-                $content = rtrim($content)."\n{$line}\n";
-            }
+        $handle = fopen($path, 'c+');
+        if ($handle === false) {
+            throw new \RuntimeException('Cannot open .env for writing.');
         }
-        File::put($path, $content);
+
+        try {
+            if (! flock($handle, LOCK_EX)) {
+                throw new \RuntimeException('Cannot lock .env for writing.');
+            }
+
+            rewind($handle);
+            $content = stream_get_contents($handle);
+            if ($content === false) {
+                $content = '';
+            }
+
+            foreach ($values as $key => $value) {
+                $escaped = self::envValue($value);
+                $line = $key.'='.$escaped;
+                if (preg_match("/^{$key}=.*/m", $content)) {
+                    $content = preg_replace("/^{$key}=.*/m", $line, $content) ?? $content;
+                } else {
+                    $content = rtrim($content)."\n{$line}\n";
+                }
+            }
+
+            rewind($handle);
+            ftruncate($handle, 0);
+            fwrite($handle, $content);
+            fflush($handle);
+            flock($handle, LOCK_UN);
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private static function envNeedsProductionHardening(string $envPath): bool
+    {
+        if (! File::exists($envPath) || ! is_readable($envPath)) {
+            return false;
+        }
+
+        $raw = File::get($envPath);
+
+        return ! preg_match('/^APP_DEBUG=false\s*$/m', $raw)
+            || ! preg_match('/^APP_ENV=production\s*$/m', $raw);
     }
 
     private static function envValue(string $value): string
