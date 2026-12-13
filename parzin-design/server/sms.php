@@ -272,10 +272,20 @@ function staff_code_expected(array $cfg): string
     return '';
 }
 
-function from_number_expected(array $cfg): string
+function file_from_number(array $cfg): string
 {
     $fromFile = trim((string) ($cfg['from_number'] ?? ''));
     if ($fromFile !== '' && ! is_example_placeholder('from_number', $fromFile)) {
+        return $fromFile;
+    }
+
+    return '';
+}
+
+function from_number_expected(array $cfg): string
+{
+    $fromFile = file_from_number($cfg);
+    if ($fromFile !== '') {
         return $fromFile;
     }
 
@@ -664,10 +674,8 @@ if ($action === 'save-config') {
     if (is_example_placeholder('from_number', $fromNumber)) {
         $fromNumber = '';
     }
-    $existingFrom = trim((string) ($cfg['from_number'] ?? ''));
-    if (is_example_placeholder('from_number', $existingFrom)) {
-        $existingFrom = '';
-    }
+    $existingFrom = file_from_number($cfg);
+    $envFrom = trim((string) (getenv('NIAZPARDAZ_FROM_NUMBER') ?: ''));
     // Prefer an explicit new file token; otherwise keep the existing file token.
     // Never copy PARZIN_SMS_ADMIN_TOKEN / NIAZPARDAZ_FROM_NUMBER into the file — env must remain overridable.
     if ($nextToken !== '' && ! is_example_placeholder('admin_token', $nextToken)) {
@@ -677,11 +685,21 @@ if ($action === 'save-config') {
     } else {
         $storedAdmin = file_admin_token($cfg);
     }
+    if ($fromNumber !== '') {
+        // If the admin form only echoed the env sender, keep the file empty.
+        if ($existingFrom === '' && $envFrom !== '' && hash_equals($envFrom, $fromNumber)) {
+            $storedFrom = '';
+        } else {
+            $storedFrom = $fromNumber;
+        }
+    } else {
+        $storedFrom = $existingFrom;
+    }
     $newCfg = [
         'api_key' => $apiKey !== '' ? $apiKey : (string) ($cfg['api_key'] ?? ''),
         'username' => $username !== '' ? $username : (string) ($cfg['username'] ?? ''),
         'password' => $password !== '' ? $password : (string) ($cfg['password'] ?? ''),
-        'from_number' => $fromNumber !== '' ? $fromNumber : $existingFrom,
+        'from_number' => $storedFrom,
         'base_url' => sanitize_base_url((string) ($input['base_url'] ?? ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'))),
         'otp_template' => $otpTemplate !== '' ? $otpTemplate : (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}'),
         'admin_token' => $storedAdmin,
@@ -701,12 +719,16 @@ if ($action === 'save-config') {
 
 if ($action === 'get-config') {
     require_admin($input, $cfg);
+    $fileFrom = file_from_number($cfg);
+    $envFrom = trim((string) (getenv('NIAZPARDAZ_FROM_NUMBER') ?: ''));
     json_out([
         'ok' => true,
         'config' => [
             'api_key_set' => trim((string) ($cfg['api_key'] ?? '')) !== '',
             'username' => $cfg['username'] ?? '',
-            'from_number' => from_number_expected($cfg),
+            // Only the file value — never prefill the form with NIAZPARDAZ_FROM_NUMBER.
+            'from_number' => $fileFrom,
+            'from_number_from_env' => $fileFrom === '' && $envFrom !== '',
             'base_url' => $cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi',
             'otp_template' => $cfg['otp_template'] ?? 'کد تأیید پرزین: {code}',
             'staff_code_set' => staff_code_expected($cfg) !== '',

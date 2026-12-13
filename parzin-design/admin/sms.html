@@ -79,7 +79,12 @@
         document.getElementById("from_number").value = d.config.from_number || "";
         document.getElementById("username").value = d.config.username || "";
         document.getElementById("base_url").value = d.config.base_url || "";
-        note(d.config.api_key_set ? "کلید API روی سرور ذخیره شده است." : "کلید API هنوز خالی است.", true);
+        var bits = [];
+        if (d.config.api_key_set) bits.push("کلید API روی سرور ذخیره شده است.");
+        else bits.push("کلید API هنوز خالی است.");
+        if (d.config.from_number_from_env) bits.push("شماره فرستنده از متغیر محیطی خوانده می‌شود و در فایل ذخیره نمی‌شود.");
+        if (d.config.admin_token_from_env) bits.push("توکن ادمین از متغیر محیطی است.");
+        note(bits.join(" "), true);
       }).catch(function () { note("خواندن تنظیمات ممکن نشد.", false); });
     }
     document.getElementById("loadCfg").addEventListener("click", loadConfig);
