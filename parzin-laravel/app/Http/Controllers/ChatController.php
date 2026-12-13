@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChatMessage;
+use App\Services\ChatBrain;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -13,9 +14,11 @@ class ChatController extends Controller
     public function index(Request $request): JsonResponse
     {
         $session = $this->sessionId($request);
+        $this->ensureWelcome($session);
 
         return response()->json([
             'ok' => true,
+            'assistant' => 'دستیار هوشمند پرزین',
             'messages' => $this->history($session),
         ]);
     }
@@ -30,6 +33,8 @@ class ChatController extends Controller
 
         $name = trim((string) ($data['name'] ?? '')) ?: 'مهمان';
 
+        $this->ensureWelcome($session);
+
         $saved = ChatMessage::query()->create([
             'session_id' => $session,
             'name' => $name,
@@ -38,19 +43,18 @@ class ChatController extends Controller
             'is_read' => false,
         ]);
 
-        if (ChatMessage::query()->where('session_id', $session)->where('is_staff', true)->doesntExist()) {
-            ChatMessage::query()->create([
-                'session_id' => $session,
-                'name' => 'پشتیبانی پرزین',
-                'message' => 'پیام شما ثبت شد. همکاران فروش به‌زودی پاسخ می‌دهند.',
-                'is_staff' => true,
-                'is_read' => true,
-            ]);
-        }
+        ChatMessage::query()->create([
+            'session_id' => $session,
+            'name' => 'دستیار هوشمند پرزین',
+            'message' => ChatBrain::reply($data['message'], $name),
+            'is_staff' => true,
+            'is_read' => true,
+        ]);
 
         return response()->json([
             'ok' => true,
             'id' => $saved->id,
+            'assistant' => 'دستیار هوشمند پرزین',
             'messages' => $this->history($session),
         ]);
     }
@@ -68,6 +72,21 @@ class ChatController extends Controller
             ->get(['id', 'name', 'message', 'is_staff', 'created_at']);
 
         return $latest->sortBy('id')->values()->all();
+    }
+
+    private function ensureWelcome(string $session): void
+    {
+        if (ChatMessage::query()->where('session_id', $session)->exists()) {
+            return;
+        }
+
+        ChatMessage::query()->create([
+            'session_id' => $session,
+            'name' => 'دستیار هوشمند پرزین',
+            'message' => ChatBrain::welcome(),
+            'is_staff' => true,
+            'is_read' => true,
+        ]);
     }
 
     private function sessionId(Request $request): string

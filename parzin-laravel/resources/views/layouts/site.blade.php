@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=11" />
+  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=12" />
   @stack('head')
 </head>
 <body>
@@ -194,7 +194,7 @@
     <button class="chat-fab" id="chatFab" type="button" aria-expanded="false" aria-controls="chatDock">چت آنلاین</button>
     <section class="chat-dock" id="chatDock" hidden>
       <header class="chat-dock-head">
-        <strong>پشتیبانی پرزین</strong>
+        <strong>چت هوشمند پرزین</strong>
         <button type="button" id="chatClose" aria-label="بستن">×</button>
       </header>
       <div class="chat-log" id="chatLog"></div>
@@ -207,7 +207,7 @@
   </div>
 
   <script>document.documentElement.classList.add('js');</script>
-  <script src="{{ asset('js/parzin.js') }}?v=8" defer></script>
+  <script src="{{ asset('js/parzin.js') }}?v=9" defer></script>
   @stack('scripts')
 </body>
 </html>

@@ -1554,6 +1554,12 @@ button.nav-auth {
   color: #f4f7fa;
 }
 
+.chat-bubble a {
+  color: #9ad4ff;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .chat-form {
   display: grid;
   gap: 0.35rem;

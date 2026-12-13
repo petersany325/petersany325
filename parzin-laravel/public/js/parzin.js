@@ -147,10 +147,24 @@
     messages.forEach(function (item) {
       const bubble = document.createElement("div");
       bubble.className = "chat-bubble" + (item.is_staff ? " is-staff" : "");
-      bubble.textContent = (item.name ? item.name + ": " : "") + item.message;
+      const prefix = item.name ? item.name + ": " : "";
+      appendChatText(bubble, prefix + (item.message || ""));
       chatLog.appendChild(bubble);
     });
     chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function appendChatText(el, text) {
+    String(text).split(/(\/[a-z][a-z0-9\/-]*)/gi).forEach(function (part) {
+      if (/^\/[a-z]/i.test(part)) {
+        const link = document.createElement("a");
+        link.href = part;
+        link.textContent = part;
+        el.appendChild(link);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
   }
 
   function loadChat() {
@@ -192,9 +206,12 @@
   if (chatForm && chatInput) {
     chatForm.addEventListener("submit", function (event) {
       event.preventDefault();
+      const text = (chatInput.value || "").trim();
+      if (text.length < 2) return;
       const body = new FormData();
-      body.append("message", chatInput.value);
+      body.append("message", text);
       if (chatName && chatName.value) body.append("name", chatName.value);
+      chatInput.value = "";
       fetch("/chat/messages", {
         method: "POST",
         credentials: "same-origin",
@@ -207,13 +224,15 @@
       })
         .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
         .then(function (result) {
-          if (!result || !result.ok || !result.data || result.data.ok !== true) return;
-          chatInput.value = "";
+          if (!result || !result.ok || !result.data || result.data.ok !== true) {
+            chatInput.value = text;
+            return;
+          }
           if (Array.isArray(result.data.messages)) renderChat(result.data.messages);
         })
-        .catch(function () {});
+        .catch(function () {
+          chatInput.value = text;
+        });
     });
   }
-
-  loadChat();
 })();

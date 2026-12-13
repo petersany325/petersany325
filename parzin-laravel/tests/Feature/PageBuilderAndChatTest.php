@@ -56,7 +56,7 @@ class PageBuilderAndChatTest extends TestCase
         ]);
 
         $this->assertTrue(
-            ChatMessage::query()->where('is_staff', true)->where('message', 'like', '%ثبت شد%')->exists()
+            ChatMessage::query()->where('is_staff', true)->where('message', 'like', '%/quote%')->exists()
         );
     }
 
