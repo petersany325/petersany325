@@ -260,24 +260,41 @@ function client_ip(): string
     return preg_match('/^[0-9a-fA-F:.]+$/', $ip) === 1 ? $ip : '0.0.0.0';
 }
 
+function normalize_request_host(): string
+{
+    $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+
+    return preg_replace('/:\d+$/', '', $requestHost) ?? $requestHost;
+}
+
 function assert_browser_origin(): void
 {
-    $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-    $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-    $requestHost = preg_replace('/:\d+$/', '', $requestHost) ?? $requestHost;
-    $host = '';
-    if ($origin !== '') {
-        $host = strtolower((string) parse_url($origin, PHP_URL_HOST));
-    } elseif ($referer !== '') {
-        $host = strtolower((string) parse_url($referer, PHP_URL_HOST));
+    $requestHost = normalize_request_host();
+    if ($requestHost === '' || ! in_array($requestHost, ALLOWED_WEB_HOSTS, true)) {
+        json_out(['ok' => false, 'message' => 'میزبان درخواست مجاز نیست.'], 403);
     }
-    if ($host === '' && in_array($requestHost, ALLOWED_WEB_HOSTS, true)) {
-        // Same-origin fetch without Origin on some browsers/local tools.
-        $host = $requestHost;
+
+    $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? ''));
+    if (! str_starts_with($contentType, 'application/json')) {
+        // Block classic cross-site form posts; browser fetch/XHR from the site sends JSON.
+        json_out(['ok' => false, 'message' => 'نوع محتوای درخواست باید JSON باشد.'], 415);
     }
-    if ($host === '' || ! in_array($host, ALLOWED_WEB_HOSTS, true)) {
-        json_out(['ok' => false, 'message' => 'مبدا درخواست مجاز نیست.'], 403);
+
+    $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+    $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($origin === '' || strcasecmp($origin, 'null') === 0) {
+        // Do not fall back to trusting HTTP_HOST alone; require a real browser Origin.
+        if ($referer === '') {
+            json_out(['ok' => false, 'message' => 'مبدا درخواست مشخص نیست.'], 403);
+        }
+        $originHost = strtolower((string) parse_url($referer, PHP_URL_HOST));
+    } else {
+        $originHost = strtolower((string) parse_url($origin, PHP_URL_HOST));
+    }
+
+    // Origin/Referer host must match this request host (localhost is only valid on local hosts).
+    if ($originHost === '' || ! hash_equals($requestHost, $originHost)) {
+        json_out(['ok' => false, 'message' => 'مبدا درخواست با میزبان سایت یکی نیست.'], 403);
     }
 }
 
