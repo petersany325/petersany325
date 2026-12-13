@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -108,11 +107,12 @@ class Installer
             return ['ok' => false, 'message' => 'خطا در اجرای مایگریشن: '.$e->getMessage()];
         }
 
+        // Password is stored plain here — User model casts password as hashed.
         User::query()->updateOrCreate(
             ['email' => $adminEmail],
             [
                 'name' => 'مدیر سایت',
-                'password' => Hash::make($adminPassword),
+                'password' => $adminPassword,
                 'is_admin' => true,
                 'role' => 'admin',
             ]

@@ -12,6 +12,8 @@ class InstallController extends Controller
 {
     public function show(): View
     {
+        $this->ensureBootstrapEnv();
+
         $requirements = [
             'PHP >= 8.3' => version_compare(PHP_VERSION, '8.3.0', '>='),
             'PDO MySQL' => extension_loaded('pdo_mysql'),
@@ -35,6 +37,8 @@ class InstallController extends Controller
 
     public function store(Request $request): RedirectResponse|View
     {
+        $this->ensureBootstrapEnv();
+
         $data = $request->validate([
             'db_host' => ['required', 'string', 'max:255'],
             'db_port' => ['required', 'numeric'],
@@ -69,5 +73,33 @@ class InstallController extends Controller
             'adminUrl' => url('/admin'),
             'siteUrl' => url('/'),
         ]);
+    }
+
+    /**
+     * Shared hosts often extract without .env. Laravel needs APP_KEY before the install form can render.
+     */
+    private function ensureBootstrapEnv(): void
+    {
+        $envPath = base_path('.env');
+        $example = base_path('.env.example');
+        if (! file_exists($envPath) && file_exists($example)) {
+            copy($example, $envPath);
+        }
+        if (! file_exists($envPath)) {
+            file_put_contents($envPath, "APP_NAME=Parzin\nAPP_ENV=production\nAPP_DEBUG=false\n");
+        }
+
+        $key = (string) config('app.key');
+        if ($key === '') {
+            $appKey = 'base64:'.base64_encode(random_bytes(32));
+            Installer::writeEnv([
+                'APP_KEY' => $appKey,
+                'APP_ENV' => 'production',
+                'APP_DEBUG' => 'false',
+                'SESSION_DRIVER' => 'file',
+                'CACHE_STORE' => 'file',
+            ]);
+            config(['app.key' => $appKey]);
+        }
     }
 }

@@ -1,10 +1,10 @@
 @extends('layouts.install')
 
-@section('title', 'نصب سایت وکالت')
+@section('title', 'نصب سایت پرزین')
 
 @section('content')
   <div class="card">
-    <h1>نصب سایت وکالت</h1>
+    <h1>نصب سایت پرزین</h1>
     <p class="lead">فقط مشخصات دیتابیس را وارد کنید. حساب ادمین به‌صورت خودکار ساخته می‌شود.</p>
 
     @if (session('error'))
