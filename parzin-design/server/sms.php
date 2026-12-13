@@ -111,34 +111,48 @@ function config_path(): string
     return data_dir().'/sms-config.json';
 }
 
+function wipe_legacy_web_config_files(): void
+{
+    foreach (legacy_web_config_paths() as $legacy) {
+        clearstatcache(true, $legacy);
+        if (! is_file($legacy)) {
+            continue;
+        }
+        @chmod($legacy, 0600);
+        if (! @unlink($legacy)) {
+            // Last resort: overwrite so a static server cannot leak live secrets.
+            @file_put_contents($legacy, "{}\n", LOCK_EX);
+            @chmod($legacy, 0600);
+        }
+    }
+}
+
 /**
  * One-time move of leftover in-tree secrets into the offline data dir, then delete the web copies.
  */
 function migrate_legacy_web_config(): void
 {
     $safe = config_path();
-    if (is_file($safe)) {
-        foreach (legacy_web_config_paths() as $legacy) {
-            if (is_file($legacy)) {
-                @unlink($legacy);
-            }
-        }
+    if (is_file($safe) && ! is_inside_web_package($safe)) {
+        wipe_legacy_web_config_files();
 
         return;
     }
     foreach (legacy_web_config_paths() as $legacy) {
+        clearstatcache(true, $legacy);
         if (! is_file($legacy)) {
             continue;
         }
         $raw = (string) file_get_contents($legacy);
         $data = json_decode($raw, true);
-        if (! is_array($data)) {
+        if (! is_array($data) || $data === []) {
+            wipe_legacy_web_config_files();
             continue;
         }
         if (@file_put_contents($safe, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) !== false) {
-            @unlink($legacy);
+            wipe_legacy_web_config_files();
+            break;
         }
-        break;
     }
 }
 
