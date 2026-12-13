@@ -140,7 +140,6 @@
   const chatName = document.getElementById("chatName");
   const csrf = document.querySelector('meta[name="csrf-token"]');
   let chatTimer = 0;
-  let chatSession = "";
 
   function renderChat(messages) {
     if (!chatLog || !Array.isArray(messages)) return;
@@ -154,20 +153,11 @@
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
-  function rememberSession(data) {
-    if (data && typeof data.session === "string" && data.session) {
-      chatSession = data.session;
-    }
-  }
-
   function loadChat() {
-    const headers = { Accept: "application/json" };
-    if (chatSession) headers["X-Chat-Session"] = chatSession;
-    fetch("/chat/messages", { credentials: "same-origin", headers: headers })
+    fetch("/chat/messages", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
         if (!data) return;
-        rememberSession(data);
         if (Array.isArray(data.messages)) renderChat(data.messages);
       })
       .catch(function () {});
@@ -205,23 +195,19 @@
       const body = new FormData();
       body.append("message", chatInput.value);
       if (chatName && chatName.value) body.append("name", chatName.value);
-      if (chatSession) body.append("session", chatSession);
-      const headers = {
-        Accept: "application/json",
-        "X-CSRF-TOKEN": csrf ? csrf.getAttribute("content") : "",
-        "X-Requested-With": "XMLHttpRequest",
-      };
-      if (chatSession) headers["X-Chat-Session"] = chatSession;
       fetch("/chat/messages", {
         method: "POST",
         credentials: "same-origin",
-        headers: headers,
+        headers: {
+          Accept: "application/json",
+          "X-CSRF-TOKEN": csrf ? csrf.getAttribute("content") : "",
+          "X-Requested-With": "XMLHttpRequest",
+        },
         body: body,
       })
         .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
         .then(function (result) {
           if (!result || !result.ok || !result.data || result.data.ok !== true) return;
-          rememberSession(result.data);
           chatInput.value = "";
           if (Array.isArray(result.data.messages)) renderChat(result.data.messages);
         })

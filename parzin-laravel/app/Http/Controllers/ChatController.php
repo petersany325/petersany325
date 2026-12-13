@@ -7,7 +7,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\Cookie;
 
 class ChatController extends Controller
 {
@@ -17,9 +16,8 @@ class ChatController extends Controller
 
         return response()->json([
             'ok' => true,
-            'session' => $session,
             'messages' => $this->history($session),
-        ])->cookie($this->cookie($session));
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -53,9 +51,8 @@ class ChatController extends Controller
         return response()->json([
             'ok' => true,
             'id' => $saved->id,
-            'session' => $session,
             'messages' => $this->history($session),
-        ])->cookie($this->cookie($session));
+        ]);
     }
 
     /**
@@ -75,29 +72,14 @@ class ChatController extends Controller
 
     private function sessionId(Request $request): string
     {
-        $candidates = [
-            $request->cookie('parzin_chat'),
-            $request->session()->get('parzin_chat'),
-            $request->input('session'),
-            $request->header('X-Chat-Session'),
-        ];
-
-        foreach ($candidates as $id) {
-            if (is_string($id) && Str::isUuid($id)) {
-                $request->session()->put('parzin_chat', $id);
-
-                return $id;
-            }
+        $existing = $request->session()->get('parzin_chat');
+        if (is_string($existing) && Str::isUuid($existing)) {
+            return $existing;
         }
 
         $id = (string) Str::uuid();
         $request->session()->put('parzin_chat', $id);
 
         return $id;
-    }
-
-    private function cookie(string $session): Cookie
-    {
-        return cookie('parzin_chat', $session, 60 * 24 * 30, '/', null, false, true, false, 'lax');
     }
 }

@@ -207,7 +207,7 @@
   </div>
 
   <script>document.documentElement.classList.add('js');</script>
-  <script src="{{ asset('js/parzin.js') }}?v=7" defer></script>
+  <script src="{{ asset('js/parzin.js') }}?v=8" defer></script>
   @stack('scripts')
 </body>
 </html>

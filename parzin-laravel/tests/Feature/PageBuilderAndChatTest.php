@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ChatMessage;
 use App\Models\Page;
+use App\Models\User;
 use App\Services\Installer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -60,33 +61,70 @@ class PageBuilderAndChatTest extends TestCase
 
     public function test_chat_keeps_latest_messages_and_session(): void
     {
-        $first = $this->post('/chat/messages', [
+        $this->post('/chat/messages', [
             'name' => 'علی',
             'message' => 'پیام اول تست چت',
-        ])->assertOk();
+        ])->assertOk()
+            ->assertJsonMissingPath('session');
 
-        $session = $first->json('session');
-        $this->assertNotEmpty($session);
-
-        $this->withCookie('parzin_chat', $session)
-            ->withHeader('X-Chat-Session', $session)
-            ->post('/chat/messages', [
-                'name' => 'علی',
-                'message' => 'پیام دوم تست چت',
-                'session' => $session,
-            ])->assertOk()
-            ->assertJsonPath('session', $session)
+        $this->post('/chat/messages', [
+            'name' => 'علی',
+            'message' => 'پیام دوم تست چت',
+        ])->assertOk()
             ->assertJsonFragment(['message' => 'پیام دوم تست چت']);
 
-        $list = $this->withCookie('parzin_chat', $session)
-            ->withHeader('X-Chat-Session', $session)
-            ->get('/chat/messages')
+        $list = $this->get('/chat/messages')
             ->assertOk()
             ->json('messages');
 
         $texts = array_column($list, 'message');
         $this->assertContains('پیام اول تست چت', $texts);
         $this->assertContains('پیام دوم تست چت', $texts);
+    }
+
+    public function test_chat_ignores_client_supplied_session_id(): void
+    {
+        $this->post('/chat/messages', [
+            'name' => 'علی',
+            'message' => 'secret-thread-aaa',
+        ])->assertOk();
+
+        $sid = (string) ChatMessage::query()->value('session_id');
+
+        $this->flushSession();
+        $this->get('/chat/messages?session='.$sid)
+            ->assertOk()
+            ->assertJsonMissing(['message' => 'secret-thread-aaa']);
+
+        $this->withHeader('X-Chat-Session', $sid)
+            ->post('/chat/messages', [
+                'name' => 'مهمان',
+                'message' => 'تلاش برای ربایش نشست',
+                'session' => $sid,
+            ])->assertOk();
+
+        $this->assertFalse(
+            ChatMessage::query()->where('session_id', $sid)->where('message', 'تلاش برای ربایش نشست')->exists()
+        );
+    }
+
+    public function test_admin_password_uses_generic_login_error(): void
+    {
+        User::query()->create([
+            'name' => 'مدیر',
+            'email' => 'admin@example.com',
+            'password' => 'AdminPass123',
+            'is_admin' => true,
+            'role' => 'admin',
+        ]);
+
+        $this->from('/login')->post('/login', [
+            'email' => 'admin@example.com',
+            'password' => 'AdminPass123',
+        ])->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => 'ایمیل یا رمز عبور نادرست است.']);
+
+        $this->assertGuest();
     }
 
     public function test_login_screen_uses_3d_fields(): void

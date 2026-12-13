@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -22,19 +23,15 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
+        $existing = User::query()->where('email', $data['email'])->first();
+        if ($existing !== null && $existing->isAdmin()) {
+            Hash::check($data['password'], (string) $existing->getAuthPassword());
+
             return back()->withErrors(['email' => 'ایمیل یا رمز عبور نادرست است.'])->onlyInput('email');
         }
 
-        $user = $request->user();
-        if ($user !== null && $user->isAdmin()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()->withErrors([
-                'email' => 'ورود مدیران فقط از پنل مدیریت ممکن است.',
-            ])->onlyInput('email');
+        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
+            return back()->withErrors(['email' => 'ایمیل یا رمز عبور نادرست است.'])->onlyInput('email');
         }
 
         $request->session()->regenerate();
