@@ -22,8 +22,19 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], true)) {
+        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
             return back()->withErrors(['email' => 'ایمیل یا رمز عبور نادرست است.'])->onlyInput('email');
+        }
+
+        $user = $request->user();
+        if ($user !== null && $user->isAdmin()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'ورود مدیران فقط از پنل مدیریت ممکن است.',
+            ])->onlyInput('email');
         }
 
         $request->session()->regenerate();
@@ -54,7 +65,7 @@ class AuthController extends Controller
             'is_admin' => false,
         ]);
 
-        Auth::login($user);
+        Auth::login($user, false);
         $request->session()->regenerate();
 
         return redirect()->route('account');
