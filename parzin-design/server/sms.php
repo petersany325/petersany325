@@ -745,19 +745,36 @@ if ($action === 'send-otp') {
     if ($phone === null) {
         json_out(['ok' => false, 'message' => 'شماره موبایل معتبر نیست.'], 422);
     }
+    $quota = null;
     if ($role === 'staff') {
+        // Reserve quota before checking staff_code so online guessing burns IP/phone/global caps.
+        $quota = reserve_otp_quota($phone);
+        if (! ($quota['ok'] ?? false)) {
+            reject_quota_reason((string) ($quota['reason'] ?? 'global'));
+        }
         $staffCode = staff_code_expected($cfg);
         $provided = trim((string) ($input['staff_code'] ?? ''));
         if ($staffCode === '' || $provided === '' || is_example_placeholder('staff_code', $provided) || ! hash_equals($staffCode, $provided)) {
+            // Keep the reservation — failed staff-code attempts must count toward rate limits.
             json_out(['ok' => false, 'message' => 'کد کارمندی معتبر نیست.'], 403);
         }
     }
     if (trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: '')) === '' && trim((string) ($cfg['username'] ?? '')) === '') {
+        if (is_array($quota)) {
+            release_otp_quota_reservation(
+                $phone,
+                (string) ($quota['day'] ?? ''),
+                (string) ($quota['hour'] ?? ''),
+                (string) ($quota['ip'] ?? client_ip())
+            );
+        }
         json_out(['ok' => false, 'message' => 'کلید API نیازپرداز در ادمین وارد نشده است.'], 400);
     }
-    $quota = reserve_otp_quota($phone);
-    if (! ($quota['ok'] ?? false)) {
-        reject_quota_reason((string) ($quota['reason'] ?? 'global'));
+    if ($quota === null) {
+        $quota = reserve_otp_quota($phone);
+        if (! ($quota['ok'] ?? false)) {
+            reject_quota_reason((string) ($quota['reason'] ?? 'global'));
+        }
     }
     $quotaDay = (string) ($quota['day'] ?? '');
     $quotaHour = (string) ($quota['hour'] ?? '');
