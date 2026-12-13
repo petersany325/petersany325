@@ -664,9 +664,12 @@ if ($action === 'save-config') {
     if (is_example_placeholder('from_number', $fromNumber)) {
         $fromNumber = '';
     }
-    $storedFrom = from_number_expected($cfg);
+    $existingFrom = trim((string) ($cfg['from_number'] ?? ''));
+    if (is_example_placeholder('from_number', $existingFrom)) {
+        $existingFrom = '';
+    }
     // Prefer an explicit new file token; otherwise keep the existing file token.
-    // Never copy PARZIN_SMS_ADMIN_TOKEN into the file — env must remain overridable.
+    // Never copy PARZIN_SMS_ADMIN_TOKEN / NIAZPARDAZ_FROM_NUMBER into the file — env must remain overridable.
     if ($nextToken !== '' && ! is_example_placeholder('admin_token', $nextToken)) {
         $storedAdmin = $nextToken;
     } elseif ($envAdmin !== '') {
@@ -678,7 +681,7 @@ if ($action === 'save-config') {
         'api_key' => $apiKey !== '' ? $apiKey : (string) ($cfg['api_key'] ?? ''),
         'username' => $username !== '' ? $username : (string) ($cfg['username'] ?? ''),
         'password' => $password !== '' ? $password : (string) ($cfg['password'] ?? ''),
-        'from_number' => $fromNumber !== '' ? $fromNumber : $storedFrom,
+        'from_number' => $fromNumber !== '' ? $fromNumber : $existingFrom,
         'base_url' => sanitize_base_url((string) ($input['base_url'] ?? ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'))),
         'otp_template' => $otpTemplate !== '' ? $otpTemplate : (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}'),
         'admin_token' => $storedAdmin,
