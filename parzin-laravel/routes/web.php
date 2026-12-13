@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\SiteController;
@@ -30,4 +31,8 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/blog', [SiteController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{post:slug}', [SiteController::class, 'blogShow'])->name('blog.show');
+Route::get('/about', [SiteController::class, 'about'])->name('about');
 Route::get('/p/{page:slug}', [SiteController::class, 'page'])->name('pages.show');
+
+Route::get('/chat/messages', [ChatController::class, 'index'])->middleware('throttle:30,1')->name('chat.index');
+Route::post('/chat/messages', [ChatController::class, 'store'])->middleware('throttle:12,1')->name('chat.store');

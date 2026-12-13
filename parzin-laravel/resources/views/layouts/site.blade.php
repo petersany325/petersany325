@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0e1014" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>@yield('title', $siteSettings['site_name'] ?? 'گروه تولیدی و بازرگانی پرزین')</title>
   <meta name="description" content="@yield('description', $siteSettings['hero_lead'] ?? 'سیستم‌های آلومینیومی پرزین')" />
   <link rel="preload" as="image" href="{{ asset('assets/img/hero-1280.webp') }}" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=8" />
+  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=9" />
   @stack('head')
 </head>
 <body>
@@ -20,11 +21,21 @@
     $footerMenus = $footerMenus ?? collect();
   @endphp
 
+  <div class="brand-banner" id="brandBanner">
+    <a class="banner-logo-plate" href="{{ url('/') }}" aria-label="پرزین">
+      <img src="{{ asset('assets/img/logo-mark-nav.webp') }}" width="44" height="44" alt="لوگوی پرزین" />
+      <span>
+        <strong>PARZIN</strong>
+        <em>Aluminium Systems</em>
+      </span>
+    </a>
+    <p class="banner-tag">{{ $siteSettings['site_tagline'] ?? 'گروه تولیدی و بازرگانی پرزین' }}</p>
+  </div>
+
   <header class="site-nav {{ request()->routeIs('home') ? '' : 'is-scrolled' }}" id="nav">
     <div class="container nav-inner">
       <div class="nav-right">
         <a href="{{ url('/') }}" class="brand" aria-label="پرزین — صفحه اصلی">
-          <img class="brand-logo" src="{{ asset('assets/img/logo-mark-nav.webp') }}" width="40" height="40" alt="" decoding="async" />
           <span class="brand-copy">
             <span class="brand-fa">پرزین</span>
             <span class="brand-en">PARZIN</span>
@@ -32,19 +43,36 @@
         </a>
         <nav class="nav-links" id="navLinks" aria-label="منوی اصلی">
           @forelse ($headerMenus as $item)
-            <a
-              href="{{ $item->resolvedUrl() }}"
-              class="{{ $item->style === 'cta' ? 'nav-cta' : '' }}"
-              @if ($item->open_in_new_tab) target="_blank" rel="noopener" @endif
-            >{{ $item->label }}</a>
+            @php $kids = $item->relationLoaded('children') ? $item->children : collect(); @endphp
+            @if ($kids->isNotEmpty())
+              <div class="nav-branch">
+                <div class="nav-branch-row">
+                  <a class="nav-branch-link" href="{{ $item->resolvedUrl() }}">{{ $item->label }}</a>
+                  <button class="nav-branch-toggle" type="button" data-tree-toggle aria-expanded="false" aria-label="زیرمنوی {{ $item->label }}">
+                    <span class="nav-branch-caret" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div class="nav-leaves" hidden>
+                  @foreach ($kids as $child)
+                    <a href="{{ $child->resolvedUrl() }}" @if ($child->open_in_new_tab) target="_blank" rel="noopener" @endif>{{ $child->label }}</a>
+                  @endforeach
+                </div>
+              </div>
+            @else
+              <a
+                href="{{ $item->resolvedUrl() }}"
+                class="{{ $item->style === 'cta' ? 'nav-cta' : '' }}"
+                @if ($item->open_in_new_tab) target="_blank" rel="noopener" @endif
+              >{{ $item->label }}</a>
+            @endif
           @empty
             <a href="{{ url('/') }}">خانه</a>
-            <a href="{{ url('/#products') }}">محصولات</a>
-            <a href="{{ url('/#services') }}">خدمات</a>
-            <a href="{{ url('/#projects') }}">پروژه‌ها</a>
+            <a href="{{ url('/p/products') }}">محصولات</a>
+            <a href="{{ url('/p/services') }}">خدمات</a>
+            <a href="{{ url('/p/projects') }}">پروژه‌ها</a>
             <a href="{{ url('/blog') }}">بلاگ</a>
             <a href="{{ route('quote') }}" class="nav-cta">سفارش و استعلام</a>
-            <a href="{{ url('/#about') }}">درباره ما</a>
+            <a href="{{ route('about') }}">درباره ما</a>
           @endforelse
           @auth
             <a class="nav-auth" href="{{ route('account') }}">حساب من</a>
@@ -89,11 +117,11 @@
             <a href="{{ $item->resolvedUrl() }}" @if ($item->open_in_new_tab) target="_blank" rel="noopener" @endif>{{ $item->label }}</a>
           @empty
             <a href="{{ url('/') }}">خانه</a>
-            <a href="{{ url('/#products') }}">محصولات</a>
-            <a href="{{ url('/#services') }}">خدمات</a>
-            <a href="{{ url('/#projects') }}">پروژه‌ها</a>
+            <a href="{{ url('/p/products') }}">محصولات</a>
+            <a href="{{ url('/p/services') }}">خدمات</a>
+            <a href="{{ url('/p/projects') }}">پروژه‌ها</a>
             <a href="{{ url('/blog') }}">بلاگ</a>
-            <a href="{{ url('/#about') }}">درباره ما</a>
+            <a href="{{ route('about') }}">درباره ما</a>
           @endforelse
         </nav>
       </div>
@@ -162,12 +190,24 @@
     </div>
   </footer>
 
-  @if (!empty($siteSettings['social_whatsapp']))
-    <a href="{{ $siteSettings['social_whatsapp'] }}" class="wa-float" target="_blank" rel="noopener" aria-label="واتساپ">واتساپ</a>
-  @endif
+  <div class="chat-plugin" id="chatPlugin">
+    <button class="chat-fab" id="chatFab" type="button" aria-expanded="false" aria-controls="chatDock">چت آنلاین</button>
+    <section class="chat-dock" id="chatDock" hidden>
+      <header class="chat-dock-head">
+        <strong>پشتیبانی پرزین</strong>
+        <button type="button" id="chatClose" aria-label="بستن">×</button>
+      </header>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" id="chatForm">
+        <input class="chat-name" id="chatName" type="text" name="name" maxlength="80" placeholder="نام" autocomplete="name" />
+        <textarea id="chatInput" name="message" rows="2" required minlength="2" maxlength="1000" placeholder="پیام خود را بنویسید"></textarea>
+        <button class="btn btn-primary" type="submit">ارسال</button>
+      </form>
+    </section>
+  </div>
 
   <script>document.documentElement.classList.add('js');</script>
-  <script src="{{ asset('js/parzin.js') }}?v=5" defer></script>
+  <script src="{{ asset('js/parzin.js') }}?v=6" defer></script>
   @stack('scripts')
 </body>
 </html>

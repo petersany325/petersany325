@@ -14,15 +14,19 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  function interactiveNavItems() {
+    if (!links) return [];
+    return links.querySelectorAll("a, button.nav-auth, button.nav-branch-toggle");
+  }
+
   function setMobileNavTabbable(open) {
     if (!links) return;
-    const anchors = links.querySelectorAll("a");
     const hide = mobileQuery.matches && !open;
-    anchors.forEach(function (anchor) {
+    interactiveNavItems().forEach(function (el) {
       if (hide) {
-        anchor.setAttribute("tabindex", "-1");
+        el.setAttribute("tabindex", "-1");
       } else {
-        anchor.removeAttribute("tabindex");
+        el.removeAttribute("tabindex");
       }
     });
     if (hide) {
@@ -42,6 +46,13 @@
     links.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
     links.scrollTop = 0;
+    links.querySelectorAll(".nav-branch.is-open").forEach(function (branch) {
+      branch.classList.remove("is-open");
+      const btn = branch.querySelector("[data-tree-toggle]");
+      const leaves = branch.querySelector(".nav-leaves");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+      if (leaves) leaves.hidden = true;
+    });
     setMobileNavTabbable(false);
   }
 
@@ -49,17 +60,36 @@
     toggle.addEventListener("click", function () {
       const open = links.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) {
-        links.scrollTop = 0;
-      } else {
-        links.scrollTop = 0;
-      }
+      links.scrollTop = 0;
       setMobileNavTabbable(open);
     });
 
     links.querySelectorAll("a").forEach(function (anchor) {
       anchor.addEventListener("click", function () {
         closeMobileNav();
+      });
+    });
+
+    links.querySelectorAll("[data-tree-toggle]").forEach(function (button) {
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const branch = button.closest(".nav-branch");
+        if (!branch) return;
+        const open = !branch.classList.contains("is-open");
+        links.querySelectorAll(".nav-branch.is-open").forEach(function (other) {
+          if (other !== branch) {
+            other.classList.remove("is-open");
+            const otherBtn = other.querySelector("[data-tree-toggle]");
+            const otherLeaves = other.querySelector(".nav-leaves");
+            if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+            if (otherLeaves) otherLeaves.hidden = true;
+          }
+        });
+        branch.classList.toggle("is-open", open);
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        const leaves = branch.querySelector(".nav-leaves");
+        if (leaves) leaves.hidden = !open;
       });
     });
 
@@ -98,6 +128,86 @@
       event.preventDefault();
       formNote.hidden = false;
       form.reset();
+    });
+  }
+
+  const chatFab = document.getElementById("chatFab");
+  const chatDock = document.getElementById("chatDock");
+  const chatClose = document.getElementById("chatClose");
+  const chatForm = document.getElementById("chatForm");
+  const chatLog = document.getElementById("chatLog");
+  const chatInput = document.getElementById("chatInput");
+  const chatName = document.getElementById("chatName");
+  const csrf = document.querySelector('meta[name="csrf-token"]');
+  let chatTimer = 0;
+
+  function renderChat(messages) {
+    if (!chatLog) return;
+    chatLog.innerHTML = "";
+    (messages || []).forEach(function (item) {
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble" + (item.is_staff ? " is-staff" : "");
+      bubble.textContent = (item.name ? item.name + ": " : "") + item.message;
+      chatLog.appendChild(bubble);
+    });
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function loadChat() {
+    fetch("/chat/messages", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (res) { return res.json(); })
+      .then(function (data) { renderChat(data.messages); })
+      .catch(function () {});
+  }
+
+  function openChat() {
+    if (!chatDock || !chatFab) return;
+    chatDock.hidden = false;
+    chatFab.setAttribute("aria-expanded", "true");
+    document.getElementById("chatPlugin")?.classList.add("is-open");
+    loadChat();
+    window.clearInterval(chatTimer);
+    chatTimer = window.setInterval(loadChat, 8000);
+  }
+
+  function closeChat() {
+    if (!chatDock || !chatFab) return;
+    chatDock.hidden = true;
+    chatFab.setAttribute("aria-expanded", "false");
+    document.getElementById("chatPlugin")?.classList.remove("is-open");
+    window.clearInterval(chatTimer);
+  }
+
+  if (chatFab && chatDock) {
+    chatFab.addEventListener("click", function () {
+      if (chatDock.hidden) openChat();
+      else closeChat();
+    });
+  }
+  if (chatClose) chatClose.addEventListener("click", closeChat);
+
+  if (chatForm && chatInput) {
+    chatForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const body = new FormData();
+      body.append("message", chatInput.value);
+      if (chatName && chatName.value) body.append("name", chatName.value);
+      fetch("/chat/messages", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+          "X-CSRF-TOKEN": csrf ? csrf.getAttribute("content") : "",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        body: body,
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          chatInput.value = "";
+          renderChat(data.messages);
+        })
+        .catch(function () {});
     });
   }
 })();

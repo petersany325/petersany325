@@ -53,9 +53,19 @@ class MenuResource extends Resource
                     ->label('عنوان')
                     ->required()
                     ->maxLength(120),
+                Select::make('parent_id')
+                    ->label('منوی والد (درختی)')
+                    ->relationship(
+                        name: 'parent',
+                        titleAttribute: 'label',
+                        modifyQueryUsing: fn ($query) => $query->whereNull('parent_id')->orderBy('sort_order'),
+                    )
+                    ->searchable()
+                    ->preload()
+                    ->nullable(),
                 TextInput::make('url')
-                    ->label('لینک')
-                    ->helperText('مثال: /blog یا #appointment یا https://...')
+                    ->label('لینک صفحه‌ساز')
+                    ->helperText('صفحات نمونه: /p/products /p/services /p/projects /about /quote /blog')
                     ->required()
                     ->maxLength(255),
                 Select::make('style')

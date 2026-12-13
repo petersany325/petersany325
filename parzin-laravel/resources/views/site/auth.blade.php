@@ -12,22 +12,22 @@
   @endif
 
   @if ($mode === 'register')
-    <form method="post" action="{{ route('register.store') }}">
+    <form method="post" action="{{ route('register.store') }}" class="auth-form">
       @csrf
-      <label>نام<input type="text" name="name" required value="{{ old('name') }}" /></label>
-      <label>ایمیل<input type="email" name="email" required dir="ltr" value="{{ old('email') }}" /></label>
-      <label>موبایل<input type="tel" name="phone" dir="ltr" value="{{ old('phone') }}" /></label>
-      <label>رمز عبور<input type="password" name="password" required minlength="8" /></label>
-      <label>تکرار رمز<input type="password" name="password_confirmation" required minlength="8" /></label>
-      <button class="btn btn-primary btn-block" type="submit">ثبت‌نام</button>
+      <label class="auth-field">نام<input class="auth-input" type="text" name="name" required value="{{ old('name') }}" /></label>
+      <label class="auth-field">ایمیل<input class="auth-input" type="email" name="email" required dir="ltr" value="{{ old('email') }}" /></label>
+      <label class="auth-field">موبایل<input class="auth-input" type="tel" name="phone" dir="ltr" value="{{ old('phone') }}" /></label>
+      <label class="auth-field">رمز عبور<input class="auth-input" type="password" name="password" required minlength="8" /></label>
+      <label class="auth-field">تکرار رمز<input class="auth-input" type="password" name="password_confirmation" required minlength="8" /></label>
+      <button class="auth-orb" type="submit">ثبت‌نام</button>
     </form>
     <p class="auth-switch">حساب دارید؟ <a href="{{ route('login') }}">ورود</a></p>
   @else
-    <form method="post" action="{{ route('login.store') }}">
+    <form method="post" action="{{ route('login.store') }}" class="auth-form">
       @csrf
-      <label>ایمیل<input type="email" name="email" required dir="ltr" value="{{ old('email') }}" /></label>
-      <label>رمز عبور<input type="password" name="password" required /></label>
-      <button class="btn btn-primary btn-block" type="submit">ورود</button>
+      <label class="auth-field">ایمیل<input class="auth-input" type="email" name="email" required dir="ltr" value="{{ old('email') }}" /></label>
+      <label class="auth-field">رمز عبور<input class="auth-input" type="password" name="password" required /></label>
+      <button class="auth-orb" type="submit">ورود</button>
     </form>
     <p class="auth-switch">حساب ندارید؟ <a href="{{ route('register') }}">ثبت‌نام</a></p>
   @endif

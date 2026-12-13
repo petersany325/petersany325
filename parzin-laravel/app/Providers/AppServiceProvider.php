@@ -36,8 +36,18 @@ class AppServiceProvider extends ServiceProvider
             $footerMenus = collect();
             try {
                 if (Schema::hasTable('menus')) {
-                    $headerMenus = \App\Models\Menu::query()->active()->location('header')->orderBy('sort_order')->orderBy('id')->get();
-                    $footerMenus = \App\Models\Menu::query()->active()->location('footer')->orderBy('sort_order')->orderBy('id')->get();
+                    $headerQuery = \App\Models\Menu::query()->active()->location('header')->orderBy('sort_order')->orderBy('id');
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'parent_id')) {
+                        $headerQuery->whereNull('parent_id')->with(['children' => function ($query): void {
+                            $query->active()->orderBy('sort_order')->orderBy('id');
+                        }]);
+                    }
+                    $headerMenus = $headerQuery->get();
+                    $footerQuery = \App\Models\Menu::query()->active()->location('footer')->orderBy('sort_order')->orderBy('id');
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'parent_id')) {
+                        $footerQuery->whereNull('parent_id');
+                    }
+                    $footerMenus = $footerQuery->get();
                 }
             } catch (\Throwable) {
                 // installer / pre-migrate

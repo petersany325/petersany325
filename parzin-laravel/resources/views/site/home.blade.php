@@ -127,7 +127,7 @@
       <p class="eyebrow">درباره ما</p>
       <h2>{{ $settings['about_title'] ?? 'گروه تولیدی و بازرگانی پرزین' }}</h2>
       <p>{{ $settings['about_text'] ?? 'پرزین روی سیستم‌های آلومینیومی متمرکز است؛ از انتخاب پروفیل تا شیشه، یراق و اجرای نما.' }}</p>
-      <a class="btn btn-primary" href="{{ route('quote') }}">سفارش و استعلام</a>
+      <a class="btn btn-primary" href="{{ route('about') }}">درباره ما و تماس</a>
     </div>
   </div>
 </section>

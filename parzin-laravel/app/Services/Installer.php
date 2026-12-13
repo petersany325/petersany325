@@ -160,6 +160,10 @@ class Installer
             '--class' => \Database\Seeders\MenuSeeder::class,
             '--force' => true,
         ]);
+        Artisan::call('db:seed', [
+            '--class' => \Database\Seeders\PageBuilderSeeder::class,
+            '--force' => true,
+        ]);
 
         self::markInstalled();
 

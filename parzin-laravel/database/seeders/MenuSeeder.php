@@ -12,21 +12,21 @@ class MenuSeeder extends Seeder
     {
         $header = [
             ['label' => 'خانه', 'url' => '/', 'style' => 'regular', 'sort_order' => 1],
-            ['label' => 'محصولات', 'url' => '/#products', 'style' => 'regular', 'sort_order' => 2],
-            ['label' => 'خدمات', 'url' => '/#services', 'style' => 'regular', 'sort_order' => 3],
-            ['label' => 'پروژه‌ها', 'url' => '/#projects', 'style' => 'regular', 'sort_order' => 4],
+            ['label' => 'محصولات', 'url' => '/p/products', 'style' => 'regular', 'sort_order' => 2],
+            ['label' => 'خدمات', 'url' => '/p/services', 'style' => 'regular', 'sort_order' => 3],
+            ['label' => 'پروژه‌ها', 'url' => '/p/projects', 'style' => 'regular', 'sort_order' => 4],
             ['label' => 'بلاگ', 'url' => '/blog', 'style' => 'fancy', 'sort_order' => 5],
             ['label' => 'سفارش و استعلام', 'url' => '/quote', 'style' => 'cta', 'sort_order' => 6],
-            ['label' => 'درباره ما', 'url' => '/#about', 'style' => 'regular', 'sort_order' => 7],
+            ['label' => 'درباره ما', 'url' => '/about', 'style' => 'regular', 'sort_order' => 7],
         ];
 
         $footer = [
-            ['label' => 'محصولات', 'url' => '/#products', 'style' => 'regular', 'sort_order' => 1],
-            ['label' => 'خدمات', 'url' => '/#services', 'style' => 'regular', 'sort_order' => 2],
-            ['label' => 'پروژه‌ها', 'url' => '/#projects', 'style' => 'regular', 'sort_order' => 3],
+            ['label' => 'محصولات', 'url' => '/p/products', 'style' => 'regular', 'sort_order' => 1],
+            ['label' => 'خدمات', 'url' => '/p/services', 'style' => 'regular', 'sort_order' => 2],
+            ['label' => 'پروژه‌ها', 'url' => '/p/projects', 'style' => 'regular', 'sort_order' => 3],
             ['label' => 'بلاگ', 'url' => '/blog', 'style' => 'regular', 'sort_order' => 4],
             ['label' => 'سفارش و استعلام', 'url' => '/quote', 'style' => 'cta', 'sort_order' => 5],
-            ['label' => 'درباره ما', 'url' => '/#about', 'style' => 'regular', 'sort_order' => 6],
+            ['label' => 'درباره ما', 'url' => '/about', 'style' => 'regular', 'sort_order' => 6],
             ['label' => 'حریم خصوصی', 'url' => '/p/privacy', 'style' => 'regular', 'sort_order' => 7],
             ['label' => 'شرایط استفاده', 'url' => '/p/terms', 'style' => 'regular', 'sort_order' => 8],
         ];
