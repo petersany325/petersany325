@@ -15,12 +15,14 @@
 
   if (toggle && links) {
     toggle.addEventListener("click", function () {
-      links.classList.toggle("is-open");
+      const open = links.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
 
     links.querySelectorAll("a").forEach(function (anchor) {
       anchor.addEventListener("click", function () {
         links.classList.remove("is-open");
+        toggle.setAttribute("aria-expanded", "false");
       });
     });
   }
