@@ -1,0 +1,11 @@
+{
+  "_comment": "Example only. Live file must live outside the web tree (see PARZIN_SMS_DATA_DIR / ~/parzin-sms-data).",
+  "api_key": "",
+  "username": "",
+  "password": "",
+  "from_number": "1000",
+  "base_url": "https://login.niazpardaz.ir/api/v2/RestWebApi",
+  "otp_template": "کد تأیید پرزین: {code}",
+  "admin_token": "change-me-admin-token",
+  "staff_code": "change-me-staff-code"
+}

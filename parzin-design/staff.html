@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>پنل کارمند | پرزین</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-base="">
+  <header class="site-nav" id="nav">
+    <div class="container nav-inner">
+      <div class="nav-right">
+        <a href="index.html" class="brand">پرزین</a>
+        <nav class="nav-links" id="navLinks" aria-label="منوی اصلی">
+          <a class="nav-chip" href="index.html#top"><span class="nav-chip-label">خانه</span></a>
+          <a class="nav-chip" href="page.html?p=products"><span class="nav-chip-label">محصولات</span></a>
+          <a class="nav-chip" href="page.html?p=services"><span class="nav-chip-label">خدمات</span></a>
+          <a class="nav-chip" href="page.html?p=projects"><span class="nav-chip-label">پروژه‌ها</span></a>
+          <a class="nav-chip" href="page.html?p=blog"><span class="nav-chip-label">بلاگ</span></a>
+          <a class="nav-chip is-cta" href="index.html#quote"><span class="nav-chip-label">سفارش و استعلام</span></a>
+          <a class="nav-chip" href="page.html?p=about"><span class="nav-chip-label">درباره ما</span></a>
+          <a class="nav-chip" href="membership.html"><span class="nav-chip-label">کارت آب</span></a>
+          <a class="nav-chip" href="login.html"><span class="nav-chip-label">ورود</span></a>
+          <a class="nav-chip" href="register.html"><span class="nav-chip-label">ثبت‌نام</span></a>
+        </nav>
+      </div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-label="منو"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+  <main class="section aab-page">
+    <div class="container">
+      <p class="eyebrow">پنل کارمند</p>
+      <h1 id="staffTitle">کارت آب کارمند</h1>
+      <p id="staffBody">برای مشاهده این بخش باید با نقش کارمند و کد پیامکی وارد شوید.</p>
+      <p id="staffLinks" hidden><a href="admin/sms.html">تنظیم درگاه نیازپرداز</a> · <a href="admin/builder.html">صفحه‌ساز</a></p>
+    </div>
+  </main>
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/main.js" defer></script>
+  <script>
+    (function () {
+      var auth = null;
+      try { auth = JSON.parse(sessionStorage.getItem("parzin_auth") || "null"); } catch (e) {}
+      if (!auth || auth.role !== "staff") {
+        window.location.replace("login.html");
+        return;
+      }
+      document.getElementById("staffTitle").textContent = "کارت آب کارمند فعال شد";
+      document.getElementById("staffBody").textContent = (auth.name ? auth.name + "، " : "") + "ورود کارمندی تأیید شده است.";
+      document.getElementById("staffLinks").hidden = false;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ثبت‌نام | پرزین</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="auth-page" data-base="">
+  <header class="site-nav" id="nav">
+    <div class="container nav-inner">
+      <div class="nav-right">
+        <a href="index.html" class="brand">پرزین</a>
+        <nav class="nav-links" id="navLinks">
+          <a class="nav-chip" href="index.html#top"><span class="nav-chip-label">خانه</span></a>
+          <a class="nav-chip" href="page.html?p=products"><span class="nav-chip-label">محصولات</span></a>
+          <a class="nav-chip" href="page.html?p=services"><span class="nav-chip-label">خدمات</span></a>
+          <a class="nav-chip" href="page.html?p=projects"><span class="nav-chip-label">پروژه‌ها</span></a>
+          <a class="nav-chip" href="page.html?p=blog"><span class="nav-chip-label">بلاگ</span></a>
+          <a class="nav-chip is-cta" href="index.html#quote"><span class="nav-chip-label">سفارش و استعلام</span></a>
+          <a class="nav-chip" href="page.html?p=about"><span class="nav-chip-label">درباره ما</span></a>
+          <a class="nav-chip" href="membership.html"><span class="nav-chip-label">کارت آب</span></a>
+          <a class="nav-chip" href="login.html"><span class="nav-chip-label">ورود</span></a>
+          <a class="nav-chip" href="register.html"><span class="nav-chip-label">ثبت‌نام</span></a>
+</nav>
+      </div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-label="منو"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+  <main class="auth-shell">
+    <section class="auth-card">
+      <p class="eyebrow">ثبت‌نام مشتری و کارمند</p>
+      <h1>ثبت‌نام</h1>
+      <form class="auth-form" id="authForm" data-sms="server/sms.php" data-mode="register">
+        <fieldset class="auth-roles">
+          <legend>نقش</legend>
+          <label><input type="radio" name="role" value="customer" checked /> مشتری</label>
+          <label><input type="radio" name="role" value="staff" /> کارمند</label>
+        </fieldset>
+        <label class="auth-field">نام
+          <span class="auth-pill"><span class="auth-pill-glow" aria-hidden="true"></span>
+            <input type="text" name="name" required autocomplete="name" />
+          </span>
+        </label>
+        <label class="auth-field" hidden>
+          کد کارمندی
+          <span class="auth-pill"><span class="auth-pill-glow" aria-hidden="true"></span>
+            <input type="password" name="staff_code" autocomplete="off" dir="ltr" />
+          </span>
+        </label>
+        <label class="auth-field">موبایل
+          <span class="auth-pill"><span class="auth-pill-glow" aria-hidden="true"></span>
+            <input id="phone" type="tel" name="phone" required dir="ltr" inputmode="numeric" autocomplete="tel" placeholder="0912…" />
+          </span>
+        </label>
+        <button class="btn btn-ghost" id="sendOtp" type="button">ارسال کد پیامکی</button>
+        <label class="auth-field">کد تأیید
+          <span class="auth-pill"><span class="auth-pill-glow" aria-hidden="true"></span>
+            <input id="otp" type="text" name="code" required inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+          </span>
+        </label>
+        <p class="auth-status" id="authStatus" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">ثبت‌نام و دریافت لینک نصب</button>
+      </form>
+      <p class="auth-switch">حساب دارید؟ <a href="login.html">ورود</a></p>
+    </section>
+  </main>
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/auth.js" defer></script>
+</body>
+</html>

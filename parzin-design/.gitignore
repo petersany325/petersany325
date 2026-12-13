@@ -1,0 +1,8 @@
+# Never commit live SMS secrets or OTP/user stores
+server/sms-config.json
+server/otp-store.json
+server/users-store.json
+server/rate-store.json
+server/data/*.json
+!server/data/sms-config.example.json
+.parzin-sms-data/
