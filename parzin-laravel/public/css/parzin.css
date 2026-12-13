@@ -569,7 +569,9 @@ ol {
 }
 
 .quote {
-  background: var(--ink);
+  background:
+    radial-gradient(900px 280px at 80% 0%, rgba(174, 182, 192, 0.1), transparent 55%),
+    linear-gradient(180deg, #171b22, #0a0d12);
   color: var(--white);
 }
 
@@ -796,6 +798,17 @@ ol {
 
 .quote-page {
   padding-top: calc(var(--banner-h) + var(--nav-h) + 1.5rem);
+  min-height: calc(100dvh - 12rem);
+}
+
+.quote-page .quote-copy h2,
+.quote-page .quote-copy p,
+.quote-page .eyebrow {
+  color: var(--white);
+}
+
+.quote-page .quote-copy p {
+  color: rgba(248, 250, 252, 0.78);
 }
 
 .wa-float {
