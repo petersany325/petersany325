@@ -243,44 +243,53 @@ function with_json_store(string $path, callable $mutator)
     return $payload;
 }
 
-function enforce_otp_limits(string $phone): void
+function otp_limit_decision(array $store, string $phone, string $ip, string $dayKey, string $hourKey): string
+{
+    $phoneDay = (int) ($store['phone_day'][$dayKey][$phone] ?? 0);
+    $ipHour = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0);
+    $globalHour = (int) ($store['global_hour'][$hourKey] ?? 0);
+    if ($phoneDay >= OTP_PER_PHONE_DAY) {
+        return 'phone';
+    }
+    if ($ipHour >= OTP_PER_IP_HOUR) {
+        return 'ip';
+    }
+    if ($globalHour >= OTP_GLOBAL_HOUR) {
+        return 'global';
+    }
+
+    return 'ok';
+}
+
+function prune_rate_store(array $store, string $dayKey, string $hourKey): array
+{
+    foreach (['phone_day', 'ip_hour', 'global_hour'] as $bucket) {
+        if (! isset($store[$bucket]) || ! is_array($store[$bucket])) {
+            continue;
+        }
+        foreach (array_keys($store[$bucket]) as $k) {
+            if ($bucket === 'phone_day' && $k !== $dayKey) {
+                unset($store[$bucket][$k]);
+            }
+            if (($bucket === 'ip_hour' || $bucket === 'global_hour') && $k !== $hourKey) {
+                unset($store[$bucket][$k]);
+            }
+        }
+    }
+
+    return $store;
+}
+
+function assert_otp_limits_available(string $phone): void
 {
     $ip = client_ip();
     $now = time();
     $dayKey = gmdate('Y-m-d', $now);
     $hourKey = gmdate('Y-m-d-H', $now);
-    $decision = with_json_store(rate_path(), function (array $store) use ($phone, $ip, $now, $dayKey, $hourKey) {
-        $phoneDay = (int) ($store['phone_day'][$dayKey][$phone] ?? 0);
-        $ipHour = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0);
-        $globalHour = (int) ($store['global_hour'][$hourKey] ?? 0);
-        if ($phoneDay >= OTP_PER_PHONE_DAY) {
-            return ['_store' => $store, 'payload' => 'phone'];
-        }
-        if ($ipHour >= OTP_PER_IP_HOUR) {
-            return ['_store' => $store, 'payload' => 'ip'];
-        }
-        if ($globalHour >= OTP_GLOBAL_HOUR) {
-            return ['_store' => $store, 'payload' => 'global'];
-        }
-        $store['phone_day'][$dayKey][$phone] = $phoneDay + 1;
-        $store['ip_hour'][$hourKey][$ip] = $ipHour + 1;
-        $store['global_hour'][$hourKey] = $globalHour + 1;
-        // keep only recent buckets
-        foreach (['phone_day', 'ip_hour', 'global_hour'] as $bucket) {
-            if (! isset($store[$bucket]) || ! is_array($store[$bucket])) {
-                continue;
-            }
-            foreach (array_keys($store[$bucket]) as $k) {
-                if ($bucket === 'phone_day' && $k !== $dayKey) {
-                    unset($store[$bucket][$k]);
-                }
-                if (($bucket === 'ip_hour' || $bucket === 'global_hour') && $k !== $hourKey) {
-                    unset($store[$bucket][$k]);
-                }
-            }
-        }
+    $decision = with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
+        $store = prune_rate_store($store, $dayKey, $hourKey);
 
-        return ['_store' => $store, 'payload' => 'ok'];
+        return ['_store' => $store, 'payload' => otp_limit_decision($store, $phone, $ip, $dayKey, $hourKey)];
     });
     if ($decision === 'phone') {
         json_out(['ok' => false, 'message' => 'سقف روزانه ارسال برای این شماره پر شده است.'], 429);
@@ -291,6 +300,22 @@ function enforce_otp_limits(string $phone): void
     if ($decision === 'global') {
         json_out(['ok' => false, 'message' => 'سقف ساعتی ارسال پیامک پر شده است.'], 429);
     }
+}
+
+function record_successful_otp_send(string $phone): void
+{
+    $ip = client_ip();
+    $now = time();
+    $dayKey = gmdate('Y-m-d', $now);
+    $hourKey = gmdate('Y-m-d-H', $now);
+    with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
+        $store = prune_rate_store($store, $dayKey, $hourKey);
+        $store['phone_day'][$dayKey][$phone] = (int) ($store['phone_day'][$dayKey][$phone] ?? 0) + 1;
+        $store['ip_hour'][$hourKey][$ip] = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0) + 1;
+        $store['global_hour'][$hourKey] = (int) ($store['global_hour'][$hourKey] ?? 0) + 1;
+
+        return ['_store' => $store, 'payload' => true];
+    });
 }
 
 function normalize_phone(string $phone): ?string
@@ -454,22 +479,22 @@ if ($action === 'save-config') {
     require_admin($input, $cfg);
     $existingToken = admin_token_expected($cfg);
     $nextToken = trim((string) ($input['admin_token_new'] ?? ''));
+    $apiKey = trim((string) ($input['api_key'] ?? ''));
+    $password = (string) ($input['password'] ?? '');
+    $staffCode = trim((string) ($input['staff_code'] ?? ''));
+    $otpTemplate = trim((string) ($input['otp_template'] ?? ''));
+    $username = trim((string) ($input['username'] ?? ''));
+    $fromNumber = trim((string) ($input['from_number'] ?? ''));
     $newCfg = [
-        'api_key' => trim((string) ($input['api_key'] ?? '')),
-        'username' => trim((string) ($input['username'] ?? '')),
-        'password' => (string) ($input['password'] ?? ''),
-        'from_number' => trim((string) ($input['from_number'] ?? '')),
-        'base_url' => sanitize_base_url((string) ($input['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi')),
-        'otp_template' => trim((string) ($input['otp_template'] ?? 'کد تأیید پرزین: {code}')),
+        'api_key' => $apiKey !== '' ? $apiKey : (string) ($cfg['api_key'] ?? ''),
+        'username' => $username !== '' ? $username : (string) ($cfg['username'] ?? ''),
+        'password' => $password !== '' ? $password : (string) ($cfg['password'] ?? ''),
+        'from_number' => $fromNumber !== '' ? $fromNumber : (string) ($cfg['from_number'] ?? ''),
+        'base_url' => sanitize_base_url((string) ($input['base_url'] ?? ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'))),
+        'otp_template' => $otpTemplate !== '' ? $otpTemplate : (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}'),
         'admin_token' => $nextToken !== '' ? $nextToken : $existingToken,
-        'staff_code' => trim((string) ($input['staff_code'] ?? ($cfg['staff_code'] ?? ''))),
+        'staff_code' => $staffCode !== '' ? $staffCode : (string) ($cfg['staff_code'] ?? ''),
     ];
-    if ($newCfg['api_key'] === '' && isset($cfg['api_key'])) {
-        $newCfg['api_key'] = (string) $cfg['api_key'];
-    }
-    if ($newCfg['password'] === '' && isset($cfg['password'])) {
-        $newCfg['password'] = (string) $cfg['password'];
-    }
     $target = data_dir().'/sms-config.json';
     if (! file_put_contents($target, json_encode($newCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX)) {
         json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه داده خارج از وب‌روت را بررسی کنید.'], 500);
@@ -510,35 +535,50 @@ if ($action === 'send-otp') {
     if (trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: '')) === '' && trim((string) ($cfg['username'] ?? '')) === '') {
         json_out(['ok' => false, 'message' => 'کلید API نیازپرداز در ادمین وارد نشده است.'], 400);
     }
-    enforce_otp_limits($phone);
+    assert_otp_limits_available($phone);
     $key = $role.':'.$phone;
     $now = time();
-    $blocked = with_otp_store(function (array $store) use ($key, $now) {
-        if (isset($store[$key]['sent_at']) && ($now - (int) $store[$key]['sent_at']) < OTP_RESEND_SECONDS) {
-            return ['_store' => $store, 'payload' => true];
-        }
-
-        return ['_store' => $store, 'payload' => false];
-    });
-    if ($blocked) {
-        json_out(['ok' => false, 'message' => 'کمی صبر کنید و دوباره کد بخواهید.'], 429);
-    }
     $code = random_otp();
-    $tpl = (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}');
-    $text = str_replace('{code}', $code, $tpl);
-    $sent = niazpardaz_send($cfg, $phone, $text, false);
-    if (! $sent['ok']) {
-        json_out($sent, 502);
-    }
-    with_otp_store(function (array $store) use ($key, $code, $now) {
+    $reserved = with_otp_store(function (array $store) use ($key, $now, $code) {
+        if (isset($store[$key]['sent_at']) && ($now - (int) $store[$key]['sent_at']) < OTP_RESEND_SECONDS) {
+            return ['_store' => $store, 'payload' => false];
+        }
+        // Reserve the cooldown slot before the paid gateway call so parallel requests cannot double-send.
         $store[$key] = [
             'hash' => password_hash($code, PASSWORD_DEFAULT),
             'sent_at' => $now,
             'tries' => 0,
+            'pending' => true,
         ];
 
         return ['_store' => $store, 'payload' => true];
     });
+    if (! $reserved) {
+        json_out(['ok' => false, 'message' => 'کمی صبر کنید و دوباره کد بخواهید.'], 429);
+    }
+    $tpl = (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}');
+    $text = str_replace('{code}', $code, $tpl);
+    $sent = niazpardaz_send($cfg, $phone, $text, false);
+    if (! $sent['ok']) {
+        with_otp_store(function (array $store) use ($key) {
+            if (($store[$key]['pending'] ?? false) === true) {
+                unset($store[$key]);
+            }
+
+            return ['_store' => $store, 'payload' => true];
+        });
+        json_out($sent, 502);
+    }
+    with_otp_store(function (array $store) use ($key, $now) {
+        if (! isset($store[$key]) || ! is_array($store[$key])) {
+            return ['_store' => $store, 'payload' => false];
+        }
+        $store[$key]['pending'] = false;
+        $store[$key]['sent_at'] = $now;
+
+        return ['_store' => $store, 'payload' => true];
+    });
+    record_successful_otp_send($phone);
     json_out(['ok' => true, 'message' => 'کد تأیید ارسال شد.']);
 }
 
