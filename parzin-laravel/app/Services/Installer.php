@@ -37,6 +37,8 @@ class Installer
         config([
             'app.env' => 'production',
             'app.debug' => false,
+            'session.driver' => 'file',
+            'cache.default' => 'file',
         ]);
 
         try {
@@ -55,27 +57,31 @@ class Installer
             return;
         }
 
-        $appKey = 'base64:'.base64_encode(random_bytes(32));
+        $appKey = self::stableInstallKey();
         try {
             self::writeEnv([
                 'APP_KEY' => $appKey,
                 'SESSION_DRIVER' => 'file',
                 'CACHE_STORE' => 'file',
             ]);
-            config([
-                'app.key' => $appKey,
-                'session.driver' => 'file',
-                'cache.default' => 'file',
-            ]);
         } catch (Throwable) {
-            // Do not install a throwaway key; the next request would rotate it and break CSRF.
+            // Key is kept in storage/app/install.key so CSRF survives a locked .env.
         }
+        config([
+            'app.key' => $appKey,
+            'session.driver' => 'file',
+            'cache.default' => 'file',
+        ]);
     }
 
     public static function markInstalled(): void
     {
         File::ensureDirectoryExists(storage_path('app'));
         File::put(storage_path('app/installed'), now()->toIso8601String());
+        $tempKey = storage_path('app/install.key');
+        if (File::exists($tempKey)) {
+            File::delete($tempKey);
+        }
     }
 
     /**
@@ -241,6 +247,26 @@ class Installer
             flock($handle, LOCK_UN);
         } finally {
             fclose($handle);
+        }
+    }
+
+    private static function stableInstallKey(): string
+    {
+        $path = storage_path('app/install.key');
+        try {
+            File::ensureDirectoryExists(storage_path('app'));
+            if (File::exists($path)) {
+                $existing = trim(File::get($path));
+                if (str_starts_with($existing, 'base64:') && strlen($existing) > 16) {
+                    return $existing;
+                }
+            }
+            $appKey = 'base64:'.base64_encode(random_bytes(32));
+            File::put($path, $appKey);
+
+            return $appKey;
+        } catch (Throwable) {
+            return 'base64:'.base64_encode(random_bytes(32));
         }
     }
 
