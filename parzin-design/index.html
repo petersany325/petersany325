@@ -17,31 +17,35 @@
 
   <header class="site-nav" id="nav">
     <div class="container nav-inner">
-      <a href="#top" class="brand" aria-label="پرزین — صفحه اصلی">
-        <img
-          class="brand-logo"
-          src="assets/img/logo-mark-nav.webp"
-          srcset="assets/img/logo-mark-nav.webp 1x, assets/img/logo-mark.webp 2x"
-          width="40"
-          height="40"
-          alt=""
-          decoding="async"
-        />
-        <span class="brand-copy">
-          <span class="brand-fa">پرزین</span>
-          <span class="brand-en">PARZIN</span>
-        </span>
-      </a>
+      <div class="nav-right">
+        <a href="#top" class="brand" aria-label="پرزین — صفحه اصلی">
+          <img
+            class="brand-logo"
+            src="assets/img/logo-mark-nav.webp"
+            srcset="assets/img/logo-mark-nav.webp 1x, assets/img/logo-mark.webp 2x"
+            width="40"
+            height="40"
+            alt=""
+            decoding="async"
+          />
+          <span class="brand-copy">
+            <span class="brand-fa">پرزین</span>
+            <span class="brand-en">PARZIN</span>
+          </span>
+        </a>
+        <nav class="nav-links" id="navLinks" aria-label="منوی اصلی">
+          <a href="#top">خانه</a>
+          <a href="#products">محصولات</a>
+          <a href="#services">خدمات</a>
+          <a href="#projects">پروژه‌ها</a>
+          <a href="#blog">بلاگ</a>
+          <a href="#quote" class="nav-cta">سفارش و استعلام</a>
+          <a href="#about">درباره ما</a>
+        </nav>
+      </div>
       <button class="nav-toggle" id="navToggle" aria-label="منو" type="button" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
-      <nav class="nav-links" id="navLinks">
-        <a href="#products">محصولات</a>
-        <a href="#projects">پروژه‌ها</a>
-        <a href="#process">فرآیند</a>
-        <a href="#about">درباره ما</a>
-        <a href="#quote" class="nav-cta">درخواست استعلام</a>
-      </nav>
     </div>
   </header>
 
@@ -69,7 +73,7 @@
         </h1>
         <p class="hero-lead">سیستم‌های آلومینیومی دقیق برای درب، پنجره و نما — از تولید تا اجرا.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#quote">درخواست استعلام</a>
+          <a class="btn btn-primary" href="#quote">سفارش و استعلام</a>
           <a class="btn btn-ghost" href="#products">مشاهده محصولات</a>
         </div>
       </div>
@@ -116,6 +120,33 @@
             <span class="product-meta">سکوریت · دوجداره</span>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <section class="section services" id="services">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">خدمات</p>
+          <h2>از طراحی تا نصب</h2>
+          <p>خدمات مهندسی، ساخت و اجرای سیستم‌های آلومینیومی پرزین.</p>
+        </div>
+        <ol class="process-steps">
+          <li class="reveal">
+            <span class="step-num">۰۱</span>
+            <h3>مشاوره و اندازه‌گیری</h3>
+            <p>بررسی نقشه، ابعاد و نیاز عایق‌بندی برای پیشنهاد دقیق.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">۰۲</span>
+            <h3>تولید و آماده‌سازی</h3>
+            <p>برش، مونتاژ و کنترل کیفیت پروفیل و شیشه در زنجیره پرزین.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">۰۳</span>
+            <h3>نصب و تحویل</h3>
+            <p>نصب در محل پروژه و تحویل نهایی با جزئیات آب‌بندی.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
@@ -179,57 +210,29 @@
       </div>
     </section>
 
-    <section class="section process" id="process">
+    <section class="section blog" id="blog">
       <div class="container">
         <div class="section-head reveal">
-          <p class="eyebrow">فرآیند</p>
-          <h2>از استعلام تا نصب</h2>
-          <p>مسیر شفاف برای کارفرما، پیمانکار و دفتر معماری.</p>
+          <p class="eyebrow">بلاگ</p>
+          <h2>نکات فنی و خبرهای پرزین</h2>
+          <p>نمونه محتوا — در نسخه لاراول مقالات واقعی از پنل ادمین منتشر می‌شوند.</p>
         </div>
-        <ol class="process-steps">
-          <li class="reveal">
-            <span class="step-num">۰۱</span>
-            <h3>برداشت و استعلام</h3>
-            <p>ابعاد، نقشه و نیاز عایق‌بندی را می‌گیریم و پیشنهاد می‌دهیم.</p>
-          </li>
-          <li class="reveal">
-            <span class="step-num">۰۲</span>
-            <h3>تولید و آماده‌سازی</h3>
-            <p>برش، مونتاژ و کنترل کیفیت پروفیل و شیشه در زنجیره پرزین.</p>
-          </li>
-          <li class="reveal">
-            <span class="step-num">۰۳</span>
-            <h3>نصب و تحویل</h3>
-            <p>نصب در محل پروژه و تحویل نهایی با جزئیات آب‌بندی.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section about" id="about">
-      <div class="container about-grid">
-        <div class="about-visual reveal">
-          <img
-            src="assets/img/about-1200.webp"
-            srcset="assets/img/about-720.webp 720w, assets/img/about-1200.webp 1200w"
-            sizes="(max-width: 900px) 100vw, 48vw"
-            width="1200"
-            height="900"
-            alt="پروفیل و شیشه آلومینیومی در فضای تولیدی پرزین"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-        <div class="about-copy reveal">
-          <p class="eyebrow">درباره پرزین</p>
-          <h2>گروه تولیدی و بازرگانی پرزین</h2>
-          <p>
-            پرزین روی سیستم‌های آلومینیومی متمرکز است؛ از انتخاب پروفیل تا شیشه، یراق و اجرای نما.
-          </p>
-          <p>
-            مخاطب ما سازندگان، دفاتر معماری و مالکانی هستند که دوام، آب‌بندی و ظاهر نما برایشان اولویت دارد.
-          </p>
-          <a class="btn btn-primary" href="#quote">گفت‌وگو درباره پروژه</a>
+        <div class="blog-strip">
+          <article class="blog-card reveal">
+            <h3>تفاوت پنجره ترمال‌بریک و معمولی</h3>
+            <p>چه زمانی عایق حرارتی آلومینیومی ارزش سرمایه‌گذاری دارد؟</p>
+            <span class="blog-meta">راهنمای فنی</span>
+          </article>
+          <article class="blog-card reveal">
+            <h3>نکات آب‌بندی کرتین‌وال</h3>
+            <p>جزئیات اجرایی که دوام نمای شیشه‌ای را تضمین می‌کند.</p>
+            <span class="blog-meta">اجرا و نصب</span>
+          </article>
+          <article class="blog-card reveal">
+            <h3>انتخاب شیشه دوجداره مناسب</h3>
+            <p>کنترل نور، صدا و مصرف انرژی در پروژه‌های مسکونی و اداری.</p>
+            <span class="blog-meta">شیشه ساختمانی</span>
+          </article>
         </div>
       </div>
     </section>
@@ -237,8 +240,8 @@
     <section class="section quote" id="quote">
       <div class="container quote-grid">
         <div class="quote-copy reveal">
-          <p class="eyebrow">استعلام</p>
-          <h2>درخواست استعلام قیمت</h2>
+          <p class="eyebrow">سفارش و استعلام</p>
+          <h2>سفارش و استعلام قیمت</h2>
           <p>نوع پروژه، متراژ تقریبی و شهر را بنویسید؛ تیم پرزین برای هماهنگی تماس می‌گیرد.</p>
           <ul class="quote-meta">
             <li><span>تلفن نمونه</span> ۰۲۱-۱۲۳۴۵۶۷۸</li>
@@ -273,6 +276,34 @@
           <button class="btn btn-primary btn-block" type="submit">ارسال درخواست</button>
           <p class="form-note" id="formNote" hidden>در نسخه لاراول این فرم در پنل ادمین ذخیره می‌شود. الان فقط نمونه رابط است.</p>
         </form>
+      </div>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="container about-grid">
+        <div class="about-visual reveal">
+          <img
+            src="assets/img/about-1200.webp"
+            srcset="assets/img/about-720.webp 720w, assets/img/about-1200.webp 1200w"
+            sizes="(max-width: 900px) 100vw, 48vw"
+            width="1200"
+            height="900"
+            alt="پروفیل و شیشه آلومینیومی در فضای تولیدی پرزین"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="about-copy reveal">
+          <p class="eyebrow">درباره ما</p>
+          <h2>گروه تولیدی و بازرگانی پرزین</h2>
+          <p>
+            پرزین روی سیستم‌های آلومینیومی متمرکز است؛ از انتخاب پروفیل تا شیشه، یراق و اجرای نما.
+          </p>
+          <p>
+            مخاطب ما سازندگان، دفاتر معماری و مالکانی هستند که دوام، آب‌بندی و ظاهر نما برایشان اولویت دارد.
+          </p>
+          <a class="btn btn-primary" href="#quote">سفارش و استعلام</a>
+        </div>
       </div>
     </section>
   </main>
