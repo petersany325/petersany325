@@ -1,0 +1,8 @@
+{
+  "api_key": "",
+  "username": "",
+  "password": "",
+  "from_number": "1000",
+  "base_url": "https://login.niazpardaz.ir/api/v2/RestWebApi",
+  "otp_template": "کد تأیید پرزین: {code}"
+}

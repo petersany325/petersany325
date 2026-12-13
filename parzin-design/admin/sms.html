@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تنظیمات نیازپرداز | ادمین پرزین</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="auth-page" data-base="../">
+  <main class="auth-shell">
+    <a class="auth-back" href="../index.html">بازگشت</a>
+    <section class="auth-card">
+      <p class="eyebrow">ادمین</p>
+      <h1>درگاه پیامک نیازپرداز</h1>
+      <p>کلید API را اینجا وارد کنید؛ روی سرور در <code>server/sms-config.json</code> ذخیره می‌شود و داخل مرورگر نمی‌ماند.</p>
+      <form class="auth-form" id="smsForm">
+        <label class="auth-field">کلید API (X-API-KEY)
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="api_key" type="password" name="api_key" autocomplete="off" dir="ltr" placeholder="از پنل login.niazpardaz.ir" />
+          </span>
+        </label>
+        <label class="auth-field">شماره فرستنده
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="from_number" type="text" name="from_number" dir="ltr" placeholder="1000…" />
+          </span>
+        </label>
+        <label class="auth-field">نام کاربری (اختیاری)
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="username" type="text" name="username" dir="ltr" />
+          </span>
+        </label>
+        <label class="auth-field">رمز پنل (اختیاری)
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="password" type="password" name="password" />
+          </span>
+        </label>
+        <label class="auth-field">آدرس API
+          <span class="auth-pill"><span class="auth-pill-glow"></span>
+            <input id="base_url" type="url" name="base_url" dir="ltr" value="https://login.niazpardaz.ir/api/v2/RestWebApi" />
+          </span>
+        </label>
+        <p class="auth-status" id="smsStatus" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">ذخیره تنظیمات</button>
+        <button class="btn btn-ghost btn-block" id="testSms" type="button">ارسال پیامک تست لینک نصب</button>
+      </form>
+    </section>
+  </main>
+  <script>
+    var sms = "../server/sms.php";
+    var statusEl = document.getElementById("smsStatus");
+    function note(t, ok) { statusEl.hidden = false; statusEl.textContent = t; statusEl.className = "auth-status " + (ok ? "is-ok" : "is-err"); }
+    fetch(sms + "?action=get-config").then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.config) return;
+      document.getElementById("from_number").value = d.config.from_number || "";
+      document.getElementById("username").value = d.config.username || "";
+      document.getElementById("base_url").value = d.config.base_url || "";
+      if (d.config.api_key_set) note("کلید API روی سرور ذخیره شده است.", true);
+    }).catch(function () {});
+    document.getElementById("smsForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var body = {
+        api_key: document.getElementById("api_key").value,
+        from_number: document.getElementById("from_number").value,
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value,
+        base_url: document.getElementById("base_url").value
+      };
+      fetch(sms + "?action=save-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { note(d.message || "ذخیره شد", d.ok); });
+    });
+    document.getElementById("testSms").addEventListener("click", function () {
+      var phone = window.prompt("شماره موبایل تست (09…)");
+      if (!phone) return;
+      fetch(sms + "?action=send-install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phone, url: location.origin + "/index.html" })
+      }).then(function (r) { return r.json(); }).then(function (d) { note((d.message || "") + (d.raw ? " — " + d.raw : ""), d.ok); });
+    });
+  </script>
+</body>
+</html>

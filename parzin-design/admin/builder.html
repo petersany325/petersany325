@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>صفحه‌ساز | ادمین پرزین</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/page-builder.css" />
+</head>
+<body class="auth-page" data-base="../">
+  <main class="builder">
+    <aside>
+      <h1>ماژول‌ها</h1>
+      <p class="eyebrow">کشیدن و رها کردن</p>
+      <button draggable="true" data-type="text">متن</button>
+      <button draggable="true" data-type="image">تصویر</button>
+      <button draggable="true" data-type="button">دکمه</button>
+      <button draggable="true" data-type="gallery">گالری</button>
+      <button draggable="true" data-type="banner">بنر</button>
+      <p><a href="sms.html">درگاه نیازپرداز</a></p>
+    </aside>
+    <section>
+      <label>صفحه
+        <select id="pageSelect"></select>
+      </label>
+      <div id="canvas" class="builder-canvas"></div>
+      <button class="btn btn-primary" id="saveBtn" type="button">ذخیره صفحه</button>
+    </section>
+  </main>
+  <script src="../assets/js/pages.js"></script>
+  <script src="../assets/js/page-builder.js"></script>
+</body>
+</html>

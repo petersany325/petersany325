@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="assets/css/style.css" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body>
+<body data-base="">
   <div class="design-banner" role="note">نمونه طرح · پرزین · قبل از لاراول</div>
 
   <header class="site-nav" id="nav">
@@ -33,15 +33,7 @@
             <span class="brand-en">PARZIN</span>
           </span>
         </a>
-        <nav class="nav-links" id="navLinks" aria-label="منوی اصلی">
-          <a href="#top">خانه</a>
-          <a href="#products">محصولات</a>
-          <a href="#services">خدمات</a>
-          <a href="#projects">پروژه‌ها</a>
-          <a href="#blog">بلاگ</a>
-          <a href="#quote" class="nav-cta">سفارش و استعلام</a>
-          <a href="#about">درباره ما</a>
-        </nav>
+        <nav class="nav-links" id="navLinks" aria-label="منوی اصلی"></nav>
       </div>
       <button class="nav-toggle" id="navToggle" aria-label="منو" type="button" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -321,6 +313,10 @@
     </div>
   </footer>
 
+  <div class="pb-canvas" data-page="home"></div>
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/pages.js"></script>
+  <script src="assets/js/page-render.js"></script>
   <script src="assets/js/main.js" defer></script>
 </body>
 </html>

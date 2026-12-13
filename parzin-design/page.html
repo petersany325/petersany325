@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>صفحه | پرزین</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-base="">
+  <header class="site-nav" id="nav">
+    <div class="container nav-inner">
+      <div class="nav-right">
+        <a href="index.html" class="brand">پرزین</a>
+        <nav class="nav-links" id="navLinks"></nav>
+      </div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-label="منو"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+  <main class="section aab-page">
+    <div class="container">
+      <h1 id="pageTitle">صفحه</h1>
+      <div class="pb-canvas" id="pageCanvas" data-page=""></div>
+    </div>
+  </main>
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/pages.js"></script>
+  <script>
+    var p = new URLSearchParams(location.search).get("p") || "products";
+    document.getElementById("pageCanvas").setAttribute("data-page", p);
+    var meta = (window.PARZIN_PAGES || []).filter(function (x) { return x.id === p; })[0];
+    if (meta) { document.getElementById("pageTitle").textContent = meta.title; document.title = meta.title + " | پرزین"; }
+  </script>
+  <script src="assets/js/page-render.js"></script>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>
