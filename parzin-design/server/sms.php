@@ -272,6 +272,26 @@ function staff_code_expected(array $cfg): string
     return '';
 }
 
+function from_number_expected(array $cfg): string
+{
+    $fromFile = trim((string) ($cfg['from_number'] ?? ''));
+    if ($fromFile !== '' && ! is_example_placeholder('from_number', $fromFile)) {
+        return $fromFile;
+    }
+
+    return trim((string) (getenv('NIAZPARDAZ_FROM_NUMBER') ?: ''));
+}
+
+function file_admin_token(array $cfg): string
+{
+    $fromFile = trim((string) ($cfg['admin_token'] ?? ''));
+    if ($fromFile !== '' && ! is_example_placeholder('admin_token', $fromFile)) {
+        return $fromFile;
+    }
+
+    return '';
+}
+
 function admin_token_ok(array $input, array $cfg): bool
 {
     $expected = admin_token_expected($cfg);
@@ -515,13 +535,10 @@ function sanitize_base_url(string $url): string
 function niazpardaz_send(array $cfg, string $to, string $text, bool $includeRaw = false): array
 {
     $base = sanitize_base_url((string) ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'));
-    $from = trim((string) ($cfg['from_number'] ?? ''));
+    $from = from_number_expected($cfg);
     $apiKey = trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: ''));
     $user = trim((string) ($cfg['username'] ?? ''));
     $pass = (string) ($cfg['password'] ?? '');
-    if ($from === '' || is_example_placeholder('from_number', $from)) {
-        $from = trim((string) (getenv('NIAZPARDAZ_FROM_NUMBER') ?: ''));
-    }
 
     if ($from === '') {
         return ['ok' => false, 'message' => 'شماره فرستنده در تنظیمات ادمین خالی است.'];
@@ -636,7 +653,7 @@ $cfg = load_config();
 
 if ($action === 'save-config') {
     require_admin($input, $cfg);
-    $existingToken = admin_token_expected($cfg);
+    $envAdmin = trim((string) (getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
     $nextToken = trim((string) ($input['admin_token_new'] ?? ''));
     $apiKey = trim((string) ($input['api_key'] ?? ''));
     $password = (string) ($input['password'] ?? '');
@@ -644,20 +661,33 @@ if ($action === 'save-config') {
     $otpTemplate = trim((string) ($input['otp_template'] ?? ''));
     $username = trim((string) ($input['username'] ?? ''));
     $fromNumber = trim((string) ($input['from_number'] ?? ''));
+    if (is_example_placeholder('from_number', $fromNumber)) {
+        $fromNumber = '';
+    }
+    $storedFrom = from_number_expected($cfg);
+    // Prefer an explicit new file token; otherwise keep the existing file token.
+    // Never copy PARZIN_SMS_ADMIN_TOKEN into the file — env must remain overridable.
+    if ($nextToken !== '' && ! is_example_placeholder('admin_token', $nextToken)) {
+        $storedAdmin = $nextToken;
+    } elseif ($envAdmin !== '') {
+        $storedAdmin = '';
+    } else {
+        $storedAdmin = file_admin_token($cfg);
+    }
     $newCfg = [
         'api_key' => $apiKey !== '' ? $apiKey : (string) ($cfg['api_key'] ?? ''),
         'username' => $username !== '' ? $username : (string) ($cfg['username'] ?? ''),
         'password' => $password !== '' ? $password : (string) ($cfg['password'] ?? ''),
-        'from_number' => $fromNumber !== '' ? $fromNumber : (string) ($cfg['from_number'] ?? ''),
+        'from_number' => $fromNumber !== '' ? $fromNumber : $storedFrom,
         'base_url' => sanitize_base_url((string) ($input['base_url'] ?? ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'))),
         'otp_template' => $otpTemplate !== '' ? $otpTemplate : (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}'),
-        'admin_token' => $nextToken !== '' ? $nextToken : $existingToken,
+        'admin_token' => $storedAdmin,
         'staff_code' => ($staffCode !== '' && ! is_example_placeholder('staff_code', $staffCode))
             ? $staffCode
             : staff_code_expected($cfg),
     ];
-    if (is_example_placeholder('admin_token', (string) ($newCfg['admin_token'] ?? ''))) {
-        $newCfg['admin_token'] = admin_token_expected($cfg);
+    if (is_example_placeholder('from_number', (string) ($newCfg['from_number'] ?? ''))) {
+        $newCfg['from_number'] = '';
     }
     $target = data_dir().'/sms-config.json';
     if (! file_put_contents($target, json_encode($newCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX)) {
@@ -673,11 +703,12 @@ if ($action === 'get-config') {
         'config' => [
             'api_key_set' => trim((string) ($cfg['api_key'] ?? '')) !== '',
             'username' => $cfg['username'] ?? '',
-            'from_number' => $cfg['from_number'] ?? '',
+            'from_number' => from_number_expected($cfg),
             'base_url' => $cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi',
             'otp_template' => $cfg['otp_template'] ?? 'کد تأیید پرزین: {code}',
             'staff_code_set' => staff_code_expected($cfg) !== '',
             'admin_token_set' => admin_token_expected($cfg) !== '',
+            'admin_token_from_env' => trim((string) (getenv('PARZIN_SMS_ADMIN_TOKEN') ?: '')) !== '' && file_admin_token($cfg) === '',
         ],
     ]);
 }
