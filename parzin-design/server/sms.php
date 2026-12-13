@@ -111,33 +111,55 @@ function config_path(): string
     return data_dir().'/sms-config.json';
 }
 
-function wipe_legacy_web_config_files(): void
+function wipe_one_legacy_web_config(string $legacy): void
 {
-    foreach (legacy_web_config_paths() as $legacy) {
-        clearstatcache(true, $legacy);
-        if (! is_file($legacy)) {
-            continue;
-        }
+    clearstatcache(true, $legacy);
+    if (! is_file($legacy)) {
+        return;
+    }
+    @chmod($legacy, 0600);
+    if (! @unlink($legacy)) {
+        @file_put_contents($legacy, "{}\n", LOCK_EX);
         @chmod($legacy, 0600);
-        if (! @unlink($legacy)) {
-            // Last resort: overwrite so a static server cannot leak live secrets.
-            @file_put_contents($legacy, "{}\n", LOCK_EX);
-            @chmod($legacy, 0600);
-        }
     }
 }
 
+function legacy_config_has_secrets(array $data): bool
+{
+    foreach (['api_key', 'password', 'admin_token', 'staff_code', 'username', 'from_number'] as $key) {
+        if (trim((string) ($data[$key] ?? '')) !== '') {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function merge_config_secrets(array $base, array $incoming): array
+{
+    foreach (['api_key', 'password', 'admin_token', 'staff_code', 'username', 'from_number', 'base_url', 'otp_template'] as $key) {
+        $incomingValue = trim((string) ($incoming[$key] ?? ''));
+        $baseValue = trim((string) ($base[$key] ?? ''));
+        if ($baseValue === '' && $incomingValue !== '') {
+            $base[$key] = $incoming[$key];
+        }
+    }
+
+    return $base;
+}
+
 /**
- * One-time move of leftover in-tree secrets into the offline data dir, then delete the web copies.
+ * Merge leftover in-tree secrets into the offline data dir, then delete each web copy only after it is preserved.
  */
 function migrate_legacy_web_config(): void
 {
     $safe = config_path();
+    $merged = [];
     if (is_file($safe) && ! is_inside_web_package($safe)) {
-        wipe_legacy_web_config_files();
-
-        return;
+        $decoded = json_decode((string) file_get_contents($safe), true);
+        $merged = is_array($decoded) ? $decoded : [];
     }
+
     foreach (legacy_web_config_paths() as $legacy) {
         clearstatcache(true, $legacy);
         if (! is_file($legacy)) {
@@ -145,14 +167,17 @@ function migrate_legacy_web_config(): void
         }
         $raw = (string) file_get_contents($legacy);
         $data = json_decode($raw, true);
-        if (! is_array($data) || $data === []) {
-            wipe_legacy_web_config_files();
+        if (! is_array($data) || ! legacy_config_has_secrets($data)) {
+            // Empty or invalid web leftovers are safe to remove.
+            wipe_one_legacy_web_config($legacy);
             continue;
         }
-        if (@file_put_contents($safe, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) !== false) {
-            wipe_legacy_web_config_files();
-            break;
+        $merged = merge_config_secrets($merged, $data);
+        if (@file_put_contents($safe, json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) === false) {
+            // Keep the web file if we could not preserve it offline.
+            continue;
         }
+        wipe_one_legacy_web_config($legacy);
     }
 }
 
@@ -332,9 +357,9 @@ function prune_rate_store(array $store, string $dayKey, string $hourKey): array
 
 /**
  * Atomically reserve SMS quota before the paid gateway call.
- * On failure after reserve, call release_otp_quota_reservation().
+ * On failure after reserve, call release_otp_quota_reservation() with the returned bucket keys.
  *
- * @return array{ok: true}|array{ok: false, reason: string}
+ * @return array{ok: true, day: string, hour: string, ip: string}|array{ok: false, reason: string}
  */
 function reserve_otp_quota(string $phone): array
 {
@@ -353,18 +378,14 @@ function reserve_otp_quota(string $phone): array
         $store['ip_hour'][$hourKey][$ip] = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0) + 1;
         $store['global_hour'][$hourKey] = (int) ($store['global_hour'][$hourKey] ?? 0) + 1;
 
-        return ['_store' => $store, 'payload' => ['ok' => true]];
+        return ['_store' => $store, 'payload' => ['ok' => true, 'day' => $dayKey, 'hour' => $hourKey, 'ip' => $ip]];
     });
 }
 
-function release_otp_quota_reservation(string $phone): void
+function release_otp_quota_reservation(string $phone, string $dayKey, string $hourKey, string $ip): void
 {
-    $ip = client_ip();
-    $now = time();
-    $dayKey = gmdate('Y-m-d', $now);
-    $hourKey = gmdate('Y-m-d-H', $now);
     with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
-        $store = prune_rate_store($store, $dayKey, $hourKey);
+        // Do not prune the reserved buckets; undo the exact counters that were incremented.
         $phoneDay = (int) ($store['phone_day'][$dayKey][$phone] ?? 0);
         $ipHour = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0);
         $globalHour = (int) ($store['global_hour'][$hourKey] ?? 0);
@@ -614,6 +635,9 @@ if ($action === 'send-otp') {
     if (! ($quota['ok'] ?? false)) {
         reject_quota_reason((string) ($quota['reason'] ?? 'global'));
     }
+    $quotaDay = (string) ($quota['day'] ?? '');
+    $quotaHour = (string) ($quota['hour'] ?? '');
+    $quotaIp = (string) ($quota['ip'] ?? client_ip());
     $key = $role.':'.$phone;
     $now = time();
     $code = random_otp();
@@ -632,7 +656,7 @@ if ($action === 'send-otp') {
         return ['_store' => $store, 'payload' => true];
     });
     if (! $reserved) {
-        release_otp_quota_reservation($phone);
+        release_otp_quota_reservation($phone, $quotaDay, $quotaHour, $quotaIp);
         json_out(['ok' => false, 'message' => 'کمی صبر کنید و دوباره کد بخواهید.'], 429);
     }
     $tpl = (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}');
@@ -646,7 +670,7 @@ if ($action === 'send-otp') {
 
             return ['_store' => $store, 'payload' => true];
         });
-        release_otp_quota_reservation($phone);
+        release_otp_quota_reservation($phone, $quotaDay, $quotaHour, $quotaIp);
         json_out($sent, 502);
     }
     with_otp_store(function (array $store) use ($key, $now) {
