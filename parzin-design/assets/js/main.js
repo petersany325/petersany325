@@ -4,6 +4,7 @@
   const links = document.getElementById("navLinks");
   const form = document.getElementById("quoteForm");
   const formNote = document.getElementById("formNote");
+  const mobileQuery = window.matchMedia("(max-width: 768px)");
 
   function onScroll() {
     if (!nav) return;
@@ -13,18 +14,50 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  function setMobileNavTabbable(open) {
+    if (!links) return;
+    const anchors = links.querySelectorAll("a");
+    const hide = mobileQuery.matches && !open;
+    anchors.forEach(function (anchor) {
+      if (hide) {
+        anchor.setAttribute("tabindex", "-1");
+      } else {
+        anchor.removeAttribute("tabindex");
+      }
+    });
+    if (hide) {
+      links.setAttribute("inert", "");
+    } else {
+      links.removeAttribute("inert");
+    }
+  }
+
+  function syncMobileNav() {
+    const open = !!(links && links.classList.contains("is-open"));
+    setMobileNavTabbable(open);
+  }
+
   if (toggle && links) {
     toggle.addEventListener("click", function () {
       const open = links.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      setMobileNavTabbable(open);
     });
 
     links.querySelectorAll("a").forEach(function (anchor) {
       anchor.addEventListener("click", function () {
         links.classList.remove("is-open");
         toggle.setAttribute("aria-expanded", "false");
+        setMobileNavTabbable(false);
       });
     });
+
+    if (typeof mobileQuery.addEventListener === "function") {
+      mobileQuery.addEventListener("change", syncMobileNav);
+    } else if (typeof mobileQuery.addListener === "function") {
+      mobileQuery.addListener(syncMobileNav);
+    }
+    syncMobileNav();
   }
 
   const reveals = document.querySelectorAll(".reveal");
