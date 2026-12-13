@@ -16,6 +16,40 @@ class Installer
         return File::exists(storage_path('app/installed'));
     }
 
+    /**
+     * Shared hosts often extract without .env. Must run before session middleware.
+     */
+    public static function ensureBootstrapEnv(): void
+    {
+        $envPath = base_path('.env');
+        $example = base_path('.env.example');
+        if (! File::exists($envPath) && File::exists($example)) {
+            File::copy($example, $envPath);
+        }
+        if (! File::exists($envPath)) {
+            File::put($envPath, "APP_NAME=Parzin\nAPP_ENV=production\nAPP_DEBUG=false\n");
+        }
+
+        $key = (string) config('app.key');
+        if ($key !== '') {
+            return;
+        }
+
+        $appKey = 'base64:'.base64_encode(random_bytes(32));
+        self::writeEnv([
+            'APP_KEY' => $appKey,
+            'APP_ENV' => 'production',
+            'APP_DEBUG' => 'false',
+            'SESSION_DRIVER' => 'file',
+            'CACHE_STORE' => 'file',
+        ]);
+        config([
+            'app.key' => $appKey,
+            'session.driver' => 'file',
+            'cache.default' => 'file',
+        ]);
+    }
+
     public static function markInstalled(): void
     {
         File::ensureDirectoryExists(storage_path('app'));

@@ -40,6 +40,8 @@ class MenuSeeder extends Seeder
             }
         }
 
+        Menu::query()->where('url', '/#quote')->update(['url' => '/quote']);
+
         Setting::many([
             'footer_about' => Setting::get('footer_about') ?: 'گروه تولیدی و بازرگانی پرزین؛ تولید و تأمین محصولات آلومینیومی با کیفیت برای پروژه‌های ساختمانی و صنعتی.',
             'footer_copyright' => Setting::get('footer_copyright') ?: '© گروه تولیدی و بازرگانی پرزین — تمامی حقوق محفوظ است.',

@@ -10,6 +10,6 @@
   @if (auth()->user()->phone)
     <p dir="ltr">{{ auth()->user()->phone }}</p>
   @endif
-  <a class="btn btn-primary" href="{{ url('/#quote') }}">سفارش و استعلام</a>
+  <a class="btn btn-primary" href="{{ route('quote') }}">سفارش و استعلام</a>
 </section>
 @endsection

@@ -13,6 +13,9 @@
       @if (session('success'))
         <p style="color:#7ddea0;margin-top:1rem">{{ session('success') }}</p>
       @endif
+      @if ($errors->any())
+        <p class="error">{{ $errors->first() }}</p>
+      @endif
     </div>
     <form class="quote-form reveal" action="{{ route('orders.store') }}" method="post">
       @csrf

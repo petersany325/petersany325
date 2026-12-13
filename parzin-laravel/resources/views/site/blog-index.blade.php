@@ -1,11 +1,12 @@
 @extends('layouts.site')
-@section('title', 'مقالات حقوقی | ' . ($settings['site_name'] ?? 'آریان'))
+@section('title', 'بلاگ | '.($siteSettings['site_name'] ?? 'پرزین'))
 @section('content')
-<section class="section">
+<section class="section quote-page">
   <div class="container">
     <div class="section-head">
-      <h2>مقالات حقوقی</h2>
-      <p>نکات کاربردی برای تصمیم‌گیری بهتر در پرونده و قرارداد.</p>
+      <p class="eyebrow">بلاگ</p>
+      <h2>نکات فنی و خبرها</h2>
+      <p>راهنمای انتخاب پروفیل، شیشه و اجرای سیستم‌های آلومینیومی پرزین.</p>
     </div>
     <div class="grid-3">
       @forelse ($posts as $post)

@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
         ]);
 
+        $middleware->prepend(\App\Http\Middleware\EnsureInstallEnv::class);
+
         $middleware->appendToGroup('web', [
             \App\Http\Middleware\EnsureInstalled::class,
         ]);
