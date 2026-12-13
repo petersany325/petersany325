@@ -37,18 +37,29 @@
     setMobileNavTabbable(open);
   }
 
+  function closeMobileNav() {
+    if (!links || !toggle) return;
+    links.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+    links.scrollTop = 0;
+    setMobileNavTabbable(false);
+  }
+
   if (toggle && links) {
     toggle.addEventListener("click", function () {
       const open = links.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        links.scrollTop = 0;
+      } else {
+        links.scrollTop = 0;
+      }
       setMobileNavTabbable(open);
     });
 
     links.querySelectorAll("a").forEach(function (anchor) {
       anchor.addEventListener("click", function () {
-        links.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
-        setMobileNavTabbable(false);
+        closeMobileNav();
       });
     });
 
