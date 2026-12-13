@@ -722,12 +722,14 @@ ol {
   }
 
   .hero-facade {
-    width: min(58vw, 360px);
-    opacity: 0.28;
+    width: min(48vw, 280px);
+    opacity: 0.18;
     top: auto;
-    bottom: 4%;
-    inset-inline-end: -8%;
-    max-height: 42%;
+    bottom: 2%;
+    inset-inline-end: -14%;
+    max-height: 34%;
+    z-index: 1;
+    pointer-events: none;
   }
 
   .product-item {
