@@ -20,19 +20,21 @@
     <form class="quote-form reveal" action="{{ route('orders.store') }}" method="post">
       @csrf
       <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hp-field" aria-hidden="true" />
-      <label>نام و نام خانوادگی<input type="text" name="name" required value="{{ old('name') }}" /></label>
-      <label>شماره تماس<input type="tel" name="phone" required dir="ltr" value="{{ old('phone') }}" /></label>
+      <label>نام و نام خانوادگی<span class="box-3d"><input class="input-3d" type="text" name="name" required value="{{ old('name') }}" /></span></label>
+      <label>شماره تماس<span class="box-3d"><input class="input-3d" type="tel" name="phone" required dir="ltr" value="{{ old('phone') }}" /></span></label>
       <label>نوع درخواست
-        <select name="type" required>
-          <option value="">انتخاب کنید</option>
-          <option @selected(old('type')==='پنجره آلومینیومی')>پنجره آلومینیومی</option>
-          <option @selected(old('type')==='درب آلومینیومی')>درب آلومینیومی</option>
-          <option @selected(old('type')==='کرتین‌وال / نما')>کرتین‌وال / نما</option>
-          <option @selected(old('type')==='شیشه ساختمانی')>شیشه ساختمانی</option>
-          <option @selected(old('type')==='سایر')>سایر</option>
-        </select>
+        <span class="box-3d">
+          <select class="input-3d" name="type" required>
+            <option value="">انتخاب کنید</option>
+            <option @selected(old('type')==='پنجره آلومینیومی')>پنجره آلومینیومی</option>
+            <option @selected(old('type')==='درب آلومینیومی')>درب آلومینیومی</option>
+            <option @selected(old('type')==='کرتین‌وال / نما')>کرتین‌وال / نما</option>
+            <option @selected(old('type')==='شیشه ساختمانی')>شیشه ساختمانی</option>
+            <option @selected(old('type')==='سایر')>سایر</option>
+          </select>
+        </span>
       </label>
-      <label>توضیح پروژه<textarea name="message" rows="4">{{ old('message') }}</textarea></label>
+      <label>توضیح پروژه<span class="box-3d"><textarea class="input-3d" name="message" rows="4">{{ old('message') }}</textarea></span></label>
       <button class="btn btn-primary btn-block" type="submit">ارسال درخواست</button>
     </form>
   </div>

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=10" />
+  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=11" />
   @stack('head')
 </head>
 <body>
@@ -199,8 +199,8 @@
       </header>
       <div class="chat-log" id="chatLog"></div>
       <form class="chat-form" id="chatForm">
-        <input class="chat-name" id="chatName" type="text" name="name" maxlength="80" placeholder="نام" autocomplete="name" />
-        <textarea id="chatInput" name="message" rows="2" required minlength="2" maxlength="1000" placeholder="پیام خود را بنویسید"></textarea>
+        <span class="box-3d"><input class="chat-name input-3d" id="chatName" type="text" name="name" maxlength="80" placeholder="نام" autocomplete="name" /></span>
+        <span class="box-3d"><textarea class="input-3d" id="chatInput" name="message" rows="2" required minlength="2" maxlength="1000" placeholder="پیام خود را بنویسید"></textarea></span>
         <button class="btn btn-primary" type="submit">ارسال</button>
       </form>
     </section>
