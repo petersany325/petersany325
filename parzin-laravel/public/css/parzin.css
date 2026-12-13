@@ -1140,7 +1140,9 @@ button.nav-auth {
   position: relative;
   z-index: 1;
   appearance: none;
-  font: inherit;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 500;
   width: 100%;
   min-height: 2.35rem;
   padding: 0.48rem 0.72rem;
@@ -1181,6 +1183,14 @@ button.nav-auth {
 .input-3d option {
   background: #152433;
   color: #eaf6ff;
+}
+
+select.input-3d {
+  padding-inline-end: 2.15rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%239ad4ff' d='M1 1.2L6 6.2L11 1.2L12 2.2L6 8.2L0 2.2z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.75rem center;
+  background-size: 0.75rem 0.5rem;
 }
 
 .auth-orb {
