@@ -280,29 +280,34 @@ function prune_rate_store(array $store, string $dayKey, string $hourKey): array
     return $store;
 }
 
-function assert_otp_limits_available(string $phone): void
+/**
+ * Atomically reserve SMS quota before the paid gateway call.
+ * On failure after reserve, call release_otp_quota_reservation().
+ *
+ * @return array{ok: true}|array{ok: false, reason: string}
+ */
+function reserve_otp_quota(string $phone): array
 {
     $ip = client_ip();
     $now = time();
     $dayKey = gmdate('Y-m-d', $now);
     $hourKey = gmdate('Y-m-d-H', $now);
-    $decision = with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
-        $store = prune_rate_store($store, $dayKey, $hourKey);
 
-        return ['_store' => $store, 'payload' => otp_limit_decision($store, $phone, $ip, $dayKey, $hourKey)];
+    return with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
+        $store = prune_rate_store($store, $dayKey, $hourKey);
+        $decision = otp_limit_decision($store, $phone, $ip, $dayKey, $hourKey);
+        if ($decision !== 'ok') {
+            return ['_store' => $store, 'payload' => ['ok' => false, 'reason' => $decision]];
+        }
+        $store['phone_day'][$dayKey][$phone] = (int) ($store['phone_day'][$dayKey][$phone] ?? 0) + 1;
+        $store['ip_hour'][$hourKey][$ip] = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0) + 1;
+        $store['global_hour'][$hourKey] = (int) ($store['global_hour'][$hourKey] ?? 0) + 1;
+
+        return ['_store' => $store, 'payload' => ['ok' => true]];
     });
-    if ($decision === 'phone') {
-        json_out(['ok' => false, 'message' => 'سقف روزانه ارسال برای این شماره پر شده است.'], 429);
-    }
-    if ($decision === 'ip') {
-        json_out(['ok' => false, 'message' => 'تعداد درخواست از این شبکه زیاد است. بعداً تلاش کنید.'], 429);
-    }
-    if ($decision === 'global') {
-        json_out(['ok' => false, 'message' => 'سقف ساعتی ارسال پیامک پر شده است.'], 429);
-    }
 }
 
-function record_successful_otp_send(string $phone): void
+function release_otp_quota_reservation(string $phone): void
 {
     $ip = client_ip();
     $now = time();
@@ -310,12 +315,32 @@ function record_successful_otp_send(string $phone): void
     $hourKey = gmdate('Y-m-d-H', $now);
     with_json_store(rate_path(), function (array $store) use ($phone, $ip, $dayKey, $hourKey) {
         $store = prune_rate_store($store, $dayKey, $hourKey);
-        $store['phone_day'][$dayKey][$phone] = (int) ($store['phone_day'][$dayKey][$phone] ?? 0) + 1;
-        $store['ip_hour'][$hourKey][$ip] = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0) + 1;
-        $store['global_hour'][$hourKey] = (int) ($store['global_hour'][$hourKey] ?? 0) + 1;
+        $phoneDay = (int) ($store['phone_day'][$dayKey][$phone] ?? 0);
+        $ipHour = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0);
+        $globalHour = (int) ($store['global_hour'][$hourKey] ?? 0);
+        if ($phoneDay > 0) {
+            $store['phone_day'][$dayKey][$phone] = $phoneDay - 1;
+        }
+        if ($ipHour > 0) {
+            $store['ip_hour'][$hourKey][$ip] = $ipHour - 1;
+        }
+        if ($globalHour > 0) {
+            $store['global_hour'][$hourKey] = $globalHour - 1;
+        }
 
         return ['_store' => $store, 'payload' => true];
     });
+}
+
+function reject_quota_reason(string $reason): void
+{
+    if ($reason === 'phone') {
+        json_out(['ok' => false, 'message' => 'سقف روزانه ارسال برای این شماره پر شده است.'], 429);
+    }
+    if ($reason === 'ip') {
+        json_out(['ok' => false, 'message' => 'تعداد درخواست از این شبکه زیاد است. بعداً تلاش کنید.'], 429);
+    }
+    json_out(['ok' => false, 'message' => 'سقف ساعتی ارسال پیامک پر شده است.'], 429);
 }
 
 function normalize_phone(string $phone): ?string
@@ -535,7 +560,10 @@ if ($action === 'send-otp') {
     if (trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: '')) === '' && trim((string) ($cfg['username'] ?? '')) === '') {
         json_out(['ok' => false, 'message' => 'کلید API نیازپرداز در ادمین وارد نشده است.'], 400);
     }
-    assert_otp_limits_available($phone);
+    $quota = reserve_otp_quota($phone);
+    if (! ($quota['ok'] ?? false)) {
+        reject_quota_reason((string) ($quota['reason'] ?? 'global'));
+    }
     $key = $role.':'.$phone;
     $now = time();
     $code = random_otp();
@@ -554,6 +582,7 @@ if ($action === 'send-otp') {
         return ['_store' => $store, 'payload' => true];
     });
     if (! $reserved) {
+        release_otp_quota_reservation($phone);
         json_out(['ok' => false, 'message' => 'کمی صبر کنید و دوباره کد بخواهید.'], 429);
     }
     $tpl = (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}');
@@ -567,6 +596,7 @@ if ($action === 'send-otp') {
 
             return ['_store' => $store, 'payload' => true];
         });
+        release_otp_quota_reservation($phone);
         json_out($sent, 502);
     }
     with_otp_store(function (array $store) use ($key, $now) {
@@ -578,7 +608,6 @@ if ($action === 'send-otp') {
 
         return ['_store' => $store, 'payload' => true];
     });
-    record_successful_otp_send($phone);
     json_out(['ok' => true, 'message' => 'کد تأیید ارسال شد.']);
 }
 
