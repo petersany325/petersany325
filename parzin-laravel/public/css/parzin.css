@@ -1316,10 +1316,10 @@ button.nav-auth {
   .nav-leaves {
     display: none;
     position: absolute;
-    top: calc(100% + 0.35rem);
+    top: 100%;
     inset-inline-end: 0;
     min-width: 12rem;
-    padding: 0.4rem;
+    padding: 0.45rem 0.4rem 0.4rem;
     border-radius: 0.7rem;
     background: linear-gradient(180deg, #2c333c, #12161c);
     border: 1px solid var(--metal-edge);

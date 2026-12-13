@@ -5,22 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\ChatMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class ChatController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
         $session = $this->sessionId($request);
-        $messages = ChatMessage::query()
-            ->where('session_id', $session)
-            ->orderBy('id')
-            ->limit(80)
-            ->get(['id', 'name', 'message', 'is_staff', 'created_at']);
 
         return response()->json([
+            'ok' => true,
             'session' => $session,
-            'messages' => $messages,
+            'messages' => $this->history($session),
         ])->cookie($this->cookie($session));
     }
 
@@ -52,31 +50,53 @@ class ChatController extends Controller
             ]);
         }
 
-        $messages = ChatMessage::query()
-            ->where('session_id', $session)
-            ->orderBy('id')
-            ->limit(80)
-            ->get(['id', 'name', 'message', 'is_staff', 'created_at']);
-
         return response()->json([
             'ok' => true,
             'id' => $saved->id,
             'session' => $session,
-            'messages' => $messages,
+            'messages' => $this->history($session),
         ])->cookie($this->cookie($session));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function history(string $session): array
+    {
+        /** @var Collection<int, ChatMessage> $latest */
+        $latest = ChatMessage::query()
+            ->where('session_id', $session)
+            ->latest('id')
+            ->limit(80)
+            ->get(['id', 'name', 'message', 'is_staff', 'created_at']);
+
+        return $latest->sortBy('id')->values()->all();
     }
 
     private function sessionId(Request $request): string
     {
-        $cookie = (string) $request->cookie('parzin_chat', '');
-        if (Str::isUuid($cookie)) {
-            return $cookie;
+        $candidates = [
+            $request->cookie('parzin_chat'),
+            $request->session()->get('parzin_chat'),
+            $request->input('session'),
+            $request->header('X-Chat-Session'),
+        ];
+
+        foreach ($candidates as $id) {
+            if (is_string($id) && Str::isUuid($id)) {
+                $request->session()->put('parzin_chat', $id);
+
+                return $id;
+            }
         }
 
-        return (string) Str::uuid();
+        $id = (string) Str::uuid();
+        $request->session()->put('parzin_chat', $id);
+
+        return $id;
     }
 
-    private function cookie(string $session): \Symfony\Component\HttpFoundation\Cookie
+    private function cookie(string $session): Cookie
     {
         return cookie('parzin_chat', $session, 60 * 24 * 30, '/', null, false, true, false, 'lax');
     }

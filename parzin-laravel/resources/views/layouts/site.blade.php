@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=9" />
+  <link rel="stylesheet" href="{{ asset('css/parzin.css') }}?v=10" />
   @stack('head')
 </head>
 <body>
@@ -207,7 +207,7 @@
   </div>
 
   <script>document.documentElement.classList.add('js');</script>
-  <script src="{{ asset('js/parzin.js') }}?v=6" defer></script>
+  <script src="{{ asset('js/parzin.js') }}?v=7" defer></script>
   @stack('scripts')
 </body>
 </html>

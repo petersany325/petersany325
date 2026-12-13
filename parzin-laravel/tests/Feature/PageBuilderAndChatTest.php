@@ -58,6 +58,37 @@ class PageBuilderAndChatTest extends TestCase
         );
     }
 
+    public function test_chat_keeps_latest_messages_and_session(): void
+    {
+        $first = $this->post('/chat/messages', [
+            'name' => 'علی',
+            'message' => 'پیام اول تست چت',
+        ])->assertOk();
+
+        $session = $first->json('session');
+        $this->assertNotEmpty($session);
+
+        $this->withCookie('parzin_chat', $session)
+            ->withHeader('X-Chat-Session', $session)
+            ->post('/chat/messages', [
+                'name' => 'علی',
+                'message' => 'پیام دوم تست چت',
+                'session' => $session,
+            ])->assertOk()
+            ->assertJsonPath('session', $session)
+            ->assertJsonFragment(['message' => 'پیام دوم تست چت']);
+
+        $list = $this->withCookie('parzin_chat', $session)
+            ->withHeader('X-Chat-Session', $session)
+            ->get('/chat/messages')
+            ->assertOk()
+            ->json('messages');
+
+        $texts = array_column($list, 'message');
+        $this->assertContains('پیام اول تست چت', $texts);
+        $this->assertContains('پیام دوم تست چت', $texts);
+    }
+
     public function test_login_screen_uses_3d_fields(): void
     {
         $this->get('/login')

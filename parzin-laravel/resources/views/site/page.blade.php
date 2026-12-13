@@ -31,10 +31,13 @@
             @break
           @case('video')
             <figure class="builder-figure builder-video">
-              @php $src = (string) ($data['src'] ?? ''); @endphp
-              @if (str_contains($src, 'youtube.com') || str_contains($src, 'youtu.be'))
-                <iframe src="{{ $src }}" title="{{ $data['caption'] ?? 'ویدیو' }}" loading="lazy" allowfullscreen></iframe>
-              @elseif (preg_match('/\.(mp4|webm|ogg)(\?|$)/i', $src))
+              @php
+                $src = (string) ($data['src'] ?? '');
+                $youtube = \App\Support\PageBlocks::youtubeEmbedUrl($src);
+              @endphp
+              @if ($youtube)
+                <iframe src="{{ $youtube }}" title="{{ $data['caption'] ?? 'ویدیو' }}" loading="lazy" allowfullscreen></iframe>
+              @elseif (\App\Support\PageBlocks::isDirectVideo($src))
                 <video src="{{ str_starts_with($src, 'http') ? $src : asset(ltrim($src, '/')) }}" controls preload="metadata"></video>
               @else
                 <img src="{{ str_starts_with($src, 'http') ? $src : asset(ltrim($src, '/')) }}" alt="{{ $data['caption'] ?? '' }}" loading="lazy" />

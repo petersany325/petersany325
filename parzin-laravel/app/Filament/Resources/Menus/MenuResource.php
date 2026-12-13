@@ -13,6 +13,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -48,7 +50,9 @@ class MenuResource extends Resource
                         'footer' => 'منوی فوتر',
                     ])
                     ->required()
-                    ->default('header'),
+                    ->default('header')
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('parent_id', null)),
                 TextInput::make('label')
                     ->label('عنوان')
                     ->required()
@@ -58,11 +62,21 @@ class MenuResource extends Resource
                     ->relationship(
                         name: 'parent',
                         titleAttribute: 'label',
-                        modifyQueryUsing: fn ($query) => $query->whereNull('parent_id')->orderBy('sort_order'),
+                        modifyQueryUsing: function ($query, Get $get, ?Menu $record) {
+                            $query->whereNull('parent_id')
+                                ->where('location', $get('location') ?: 'header')
+                                ->orderBy('sort_order');
+                            if ($record?->getKey()) {
+                                $query->whereKeyNot($record->getKey());
+                            }
+
+                            return $query;
+                        },
                     )
                     ->searchable()
                     ->preload()
-                    ->nullable(),
+                    ->nullable()
+                    ->visible(fn (Get $get): bool => ($get('location') ?: 'header') === 'header'),
                 TextInput::make('url')
                     ->label('لینک صفحه‌ساز')
                     ->helperText('صفحات نمونه: /p/products /p/services /p/projects /about /quote /blog')
