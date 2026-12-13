@@ -23,6 +23,9 @@
 - `hamgap-bot/` — کد ربات
 - `hamgap-bot-design/` — دارایی‌های طراحی
 
+### ۳) شیشه عباسی (`shishe-abbasi-*`)
+- `shishe-abbasi-design/` — طرح پیشنهادی + نمونه HTML (قبل از لاراول)
+
 ## نام‌هایی که عمداً اینجا نیستند
 - **Windex / Windex WD** — حذف شده از این ریپو  
 - **WinFOF** — اینجا نیست  
