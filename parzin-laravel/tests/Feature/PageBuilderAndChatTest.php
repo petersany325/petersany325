@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ChatMessage;
+use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\Installer;
@@ -125,6 +126,31 @@ class PageBuilderAndChatTest extends TestCase
             ->assertSessionHasErrors(['email' => 'ایمیل یا رمز عبور نادرست است.']);
 
         $this->assertGuest();
+    }
+
+    public function test_footer_menu_drops_header_parent(): void
+    {
+        $root = Menu::query()->create([
+            'location' => 'header',
+            'label' => 'ریشه',
+            'url' => '/p/products',
+            'style' => 'regular',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        $child = Menu::query()->create([
+            'parent_id' => $root->id,
+            'location' => 'header',
+            'label' => 'فرزند',
+            'url' => '/p/windows',
+            'style' => 'regular',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $child->update(['location' => 'footer']);
+
+        $this->assertNull($child->fresh()->parent_id);
     }
 
     public function test_login_screen_uses_3d_fields(): void

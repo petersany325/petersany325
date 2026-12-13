@@ -76,6 +76,7 @@ class MenuResource extends Resource
                     ->searchable()
                     ->preload()
                     ->nullable()
+                    ->dehydrated()
                     ->visible(fn (Get $get): bool => ($get('location') ?: 'header') === 'header'),
                 TextInput::make('url')
                     ->label('لینک صفحه‌ساز')

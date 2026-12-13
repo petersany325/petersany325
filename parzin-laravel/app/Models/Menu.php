@@ -39,6 +39,15 @@ class Menu extends Model
         return $query->where('location', $location);
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Menu $menu): void {
+            if ($menu->location !== 'header') {
+                $menu->parent_id = null;
+            }
+        });
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
