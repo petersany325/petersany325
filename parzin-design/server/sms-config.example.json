@@ -1,4 +1,5 @@
 {
+  "_comment": "Copy this file to server/data/sms-config.json and set admin_token before using the admin UI.",
   "api_key": "",
   "username": "",
   "password": "",

@@ -72,8 +72,6 @@
       code: code.value,
       mode: mode,
       name: nameInput ? nameInput.value : "",
-      send_install: true,
-      url: window.location.origin + "/" + next,
     };
     if (role() === "staff" && staffCodeInput) {
       body.staff_code = staffCodeInput.value;

@@ -7,10 +7,19 @@ header('X-Content-Type-Options: nosniff');
 
 const OTP_TTL_SECONDS = 300;
 const OTP_RESEND_SECONDS = 60;
+const OTP_PER_PHONE_DAY = 5;
+const OTP_PER_IP_HOUR = 5;
+const OTP_GLOBAL_HOUR = 40;
 const ALLOWED_API_HOSTS = [
     'login.niazpardaz.ir',
     'www.payamak.vip',
     'payamak.vip',
+];
+const ALLOWED_WEB_HOSTS = [
+    'parzinwin.ir',
+    'www.parzinwin.ir',
+    '127.0.0.1',
+    'localhost',
 ];
 
 function json_out(array $data, int $code = 200): void
@@ -20,14 +29,43 @@ function json_out(array $data, int $code = 200): void
     exit;
 }
 
+function data_dir(): string
+{
+    $dir = __DIR__.'/data';
+    if (! is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+
+    return $dir;
+}
+
 function config_path(): string
 {
-    return __DIR__.'/sms-config.json';
+    $preferred = data_dir().'/sms-config.json';
+    $legacy = __DIR__.'/sms-config.json';
+    if (is_file($preferred)) {
+        return $preferred;
+    }
+    if (is_file($legacy)) {
+        return $legacy;
+    }
+
+    return $preferred;
 }
 
 function users_path(): string
 {
-    return __DIR__.'/users-store.json';
+    return data_dir().'/users-store.json';
+}
+
+function rate_path(): string
+{
+    return data_dir().'/rate-store.json';
+}
+
+function otp_store_path(): string
+{
+    return data_dir().'/otp-store.json';
 }
 
 function load_config(): array
@@ -44,16 +82,27 @@ function load_config(): array
 
 function save_config(array $data): bool
 {
+    $path = config_path();
+    $dir = dirname($path);
+    if (! is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+
     return (bool) file_put_contents(
-        config_path(),
+        $path,
         json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
         LOCK_EX
     );
 }
 
+function admin_token_expected(array $cfg): string
+{
+    return trim((string) ($cfg['admin_token'] ?? getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
+}
+
 function admin_token_ok(array $input, array $cfg): bool
 {
-    $expected = trim((string) ($cfg['admin_token'] ?? getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
+    $expected = admin_token_expected($cfg);
     if ($expected === '') {
         return false;
     }
@@ -64,8 +113,129 @@ function admin_token_ok(array $input, array $cfg): bool
 
 function require_admin(array $input, array $cfg): void
 {
+    if (admin_token_expected($cfg) === '') {
+        json_out([
+            'ok' => false,
+            'message' => 'توکن ادمین روی سرور تنظیم نشده. فایل server/data/sms-config.json را از نمونه بسازید یا PARZIN_SMS_ADMIN_TOKEN را در محیط سرور قرار دهید.',
+        ], 503);
+    }
     if (! admin_token_ok($input, $cfg)) {
-        json_out(['ok' => false, 'message' => 'توکن ادمین لازم است. مقدار admin_token را در تنظیمات سرور قرار دهید.'], 401);
+        json_out(['ok' => false, 'message' => 'توکن ادمین نادرست است.'], 401);
+    }
+}
+
+function client_ip(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+
+    return preg_match('/^[0-9a-fA-F:.]+$/', $ip) === 1 ? $ip : '0.0.0.0';
+}
+
+function assert_browser_origin(): void
+{
+    $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $requestHost = preg_replace('/:\d+$/', '', $requestHost) ?? $requestHost;
+    $host = '';
+    if ($origin !== '') {
+        $host = strtolower((string) parse_url($origin, PHP_URL_HOST));
+    } elseif ($referer !== '') {
+        $host = strtolower((string) parse_url($referer, PHP_URL_HOST));
+    }
+    if ($host === '' && in_array($requestHost, ALLOWED_WEB_HOSTS, true)) {
+        // Same-origin fetch without Origin on some browsers/local tools.
+        $host = $requestHost;
+    }
+    if ($host === '' || ! in_array($host, ALLOWED_WEB_HOSTS, true)) {
+        json_out(['ok' => false, 'message' => 'مبدا درخواست مجاز نیست.'], 403);
+    }
+}
+
+function with_json_store(string $path, callable $mutator)
+{
+    $dir = dirname($path);
+    if (! is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+    $fh = fopen($path, 'c+');
+    if ($fh === false) {
+        json_out(['ok' => false, 'message' => 'ذخیره داده ممکن نیست.'], 500);
+    }
+    if (! flock($fh, LOCK_EX)) {
+        fclose($fh);
+        json_out(['ok' => false, 'message' => 'قفل فایل برقرار نشد.'], 500);
+    }
+    rewind($fh);
+    $raw = stream_get_contents($fh);
+    $store = json_decode((string) $raw, true);
+    if (! is_array($store)) {
+        $store = [];
+    }
+    $result = $mutator($store);
+    if (is_array($result) && array_key_exists('_store', $result)) {
+        $store = $result['_store'];
+        $payload = $result['payload'] ?? null;
+    } else {
+        $payload = $result;
+    }
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, json_encode($store, JSON_UNESCAPED_UNICODE));
+    fflush($fh);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+
+    return $payload;
+}
+
+function enforce_otp_limits(string $phone): void
+{
+    $ip = client_ip();
+    $now = time();
+    $dayKey = gmdate('Y-m-d', $now);
+    $hourKey = gmdate('Y-m-d-H', $now);
+    $decision = with_json_store(rate_path(), function (array $store) use ($phone, $ip, $now, $dayKey, $hourKey) {
+        $phoneDay = (int) ($store['phone_day'][$dayKey][$phone] ?? 0);
+        $ipHour = (int) ($store['ip_hour'][$hourKey][$ip] ?? 0);
+        $globalHour = (int) ($store['global_hour'][$hourKey] ?? 0);
+        if ($phoneDay >= OTP_PER_PHONE_DAY) {
+            return ['_store' => $store, 'payload' => 'phone'];
+        }
+        if ($ipHour >= OTP_PER_IP_HOUR) {
+            return ['_store' => $store, 'payload' => 'ip'];
+        }
+        if ($globalHour >= OTP_GLOBAL_HOUR) {
+            return ['_store' => $store, 'payload' => 'global'];
+        }
+        $store['phone_day'][$dayKey][$phone] = $phoneDay + 1;
+        $store['ip_hour'][$hourKey][$ip] = $ipHour + 1;
+        $store['global_hour'][$hourKey] = $globalHour + 1;
+        // keep only recent buckets
+        foreach (['phone_day', 'ip_hour', 'global_hour'] as $bucket) {
+            if (! isset($store[$bucket]) || ! is_array($store[$bucket])) {
+                continue;
+            }
+            foreach (array_keys($store[$bucket]) as $k) {
+                if ($bucket === 'phone_day' && $k !== $dayKey) {
+                    unset($store[$bucket][$k]);
+                }
+                if (($bucket === 'ip_hour' || $bucket === 'global_hour') && $k !== $hourKey) {
+                    unset($store[$bucket][$k]);
+                }
+            }
+        }
+
+        return ['_store' => $store, 'payload' => 'ok'];
+    });
+    if ($decision === 'phone') {
+        json_out(['ok' => false, 'message' => 'سقف روزانه ارسال برای این شماره پر شده است.'], 429);
+    }
+    if ($decision === 'ip') {
+        json_out(['ok' => false, 'message' => 'تعداد درخواست از این شبکه زیاد است. بعداً تلاش کنید.'], 429);
+    }
+    if ($decision === 'global') {
+        json_out(['ok' => false, 'message' => 'سقف ساعتی ارسال پیامک پر شده است.'], 429);
     }
 }
 
@@ -181,49 +351,9 @@ function niazpardaz_send(array $cfg, string $to, string $text, bool $includeRaw 
     return $out;
 }
 
-function otp_store_path(): string
-{
-    return __DIR__.'/otp-store.json';
-}
-
-/**
- * @template T
- *
- * @param  callable(array): T  $mutator
- * @return T
- */
 function with_otp_store(callable $mutator)
 {
-    $path = otp_store_path();
-    $fh = fopen($path, 'c+');
-    if ($fh === false) {
-        json_out(['ok' => false, 'message' => 'ذخیره کد تأیید ممکن نیست.'], 500);
-    }
-    if (! flock($fh, LOCK_EX)) {
-        fclose($fh);
-        json_out(['ok' => false, 'message' => 'قفل فایل OTP برقرار نشد.'], 500);
-    }
-    rewind($fh);
-    $raw = stream_get_contents($fh);
-    $store = json_decode((string) $raw, true);
-    if (! is_array($store)) {
-        $store = [];
-    }
-    $result = $mutator($store);
-    if (is_array($result) && array_key_exists('_store', $result)) {
-        $store = $result['_store'];
-        $payload = $result['payload'] ?? null;
-    } else {
-        $payload = $result;
-    }
-    ftruncate($fh, 0);
-    rewind($fh);
-    fwrite($fh, json_encode($store, JSON_UNESCAPED_UNICODE));
-    fflush($fh);
-    flock($fh, LOCK_UN);
-    fclose($fh);
-
-    return $payload;
+    return with_json_store(otp_store_path(), $mutator);
 }
 
 function random_otp(): string
@@ -233,40 +363,26 @@ function random_otp(): string
 
 function save_user(string $phone, string $role, string $name, string $mode): void
 {
-    $path = users_path();
-    $fh = fopen($path, 'c+');
-    if ($fh === false) {
-        return;
-    }
-    flock($fh, LOCK_EX);
-    $raw = stream_get_contents($fh);
-    $users = json_decode((string) $raw, true);
-    if (! is_array($users)) {
-        $users = [];
-    }
-    $key = $role.':'.$phone;
-    $prev = is_array($users[$key] ?? null) ? $users[$key] : [];
-    $users[$key] = [
-        'phone' => $phone,
-        'role' => $role,
-        'name' => $name !== '' ? $name : (string) ($prev['name'] ?? ''),
-        'mode' => $mode,
-        'updated_at' => time(),
-        'created_at' => (int) ($prev['created_at'] ?? time()),
-    ];
-    ftruncate($fh, 0);
-    rewind($fh);
-    fwrite($fh, json_encode($users, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-    fflush($fh);
-    flock($fh, LOCK_UN);
-    fclose($fh);
+    with_json_store(users_path(), function (array $users) use ($phone, $role, $name, $mode) {
+        $key = $role.':'.$phone;
+        $prev = is_array($users[$key] ?? null) ? $users[$key] : [];
+        $users[$key] = [
+            'phone' => $phone,
+            'role' => $role,
+            'name' => $name !== '' ? $name : (string) ($prev['name'] ?? ''),
+            'mode' => $mode,
+            'updated_at' => time(),
+            'created_at' => (int) ($prev['created_at'] ?? time()),
+        ];
+
+        return ['_store' => $users, 'payload' => true];
+    });
 }
 
 function allowed_install_url(string $link): string
 {
     $host = strtolower((string) parse_url($link, PHP_URL_HOST));
-    $allowed = ['parzinwin.ir', 'www.parzinwin.ir', '127.0.0.1', 'localhost'];
-    if (! in_array($host, $allowed, true)) {
+    if (! in_array($host, ALLOWED_WEB_HOSTS, true)) {
         return 'https://parzinwin.ir';
     }
 
@@ -281,19 +397,9 @@ if (! is_array($input)) {
 $cfg = load_config();
 
 if ($action === 'save-config') {
-    $existingToken = trim((string) ($cfg['admin_token'] ?? getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
-    $bootstrapping = $existingToken === '';
-    if (! $bootstrapping) {
-        require_admin($input, $cfg);
-    }
-    $providedToken = trim((string) ($input['admin_token'] ?? ''));
+    require_admin($input, $cfg);
+    $existingToken = admin_token_expected($cfg);
     $nextToken = trim((string) ($input['admin_token_new'] ?? ''));
-    if ($bootstrapping) {
-        if ($providedToken === '') {
-            json_out(['ok' => false, 'message' => 'برای اولین ذخیره‌سازی، یک توکن ادمین وارد کنید.'], 422);
-        }
-        $nextToken = $providedToken;
-    }
     $newCfg = [
         'api_key' => trim((string) ($input['api_key'] ?? '')),
         'username' => trim((string) ($input['username'] ?? '')),
@@ -310,10 +416,12 @@ if ($action === 'save-config') {
     if ($newCfg['password'] === '' && isset($cfg['password'])) {
         $newCfg['password'] = (string) $cfg['password'];
     }
-    if (! save_config($newCfg)) {
-        json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه server را بررسی کنید.'], 500);
+    // Always write under data/
+    $target = data_dir().'/sms-config.json';
+    if (! file_put_contents($target, json_encode($newCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX)) {
+        json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه server/data را بررسی کنید.'], 500);
     }
-    json_out(['ok' => true, 'message' => 'تنظیمات نیازپرداز ذخیره شد. کلید API روی سرور ماند و در مرورگر ذخیره نمی‌شود.']);
+    json_out(['ok' => true, 'message' => 'تنظیمات نیازپرداز در مسیر محافظت‌شده server/data ذخیره شد.']);
 }
 
 if ($action === 'get-config') {
@@ -327,12 +435,13 @@ if ($action === 'get-config') {
             'base_url' => $cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi',
             'otp_template' => $cfg['otp_template'] ?? 'کد تأیید پرزین: {code}',
             'staff_code_set' => trim((string) ($cfg['staff_code'] ?? '')) !== '',
-            'admin_token_set' => trim((string) ($cfg['admin_token'] ?? getenv('PARZIN_SMS_ADMIN_TOKEN') ?: '')) !== '',
+            'admin_token_set' => admin_token_expected($cfg) !== '',
         ],
     ]);
 }
 
 if ($action === 'send-otp') {
+    assert_browser_origin();
     $phone = normalize_phone((string) ($input['phone'] ?? ''));
     $role = (($input['role'] ?? 'customer') === 'staff') ? 'staff' : 'customer';
     if ($phone === null) {
@@ -348,6 +457,7 @@ if ($action === 'send-otp') {
     if (trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: '')) === '' && trim((string) ($cfg['username'] ?? '')) === '') {
         json_out(['ok' => false, 'message' => 'کلید API نیازپرداز در ادمین وارد نشده است.'], 400);
     }
+    enforce_otp_limits($phone);
     $key = $role.':'.$phone;
     $now = time();
     $blocked = with_otp_store(function (array $store) use ($key, $now) {
@@ -380,6 +490,7 @@ if ($action === 'send-otp') {
 }
 
 if ($action === 'verify-otp') {
+    assert_browser_origin();
     $phone = normalize_phone((string) ($input['phone'] ?? ''));
     $role = (($input['role'] ?? 'customer') === 'staff') ? 'staff' : 'customer';
     $code = trim((string) ($input['code'] ?? ''));
@@ -417,20 +528,12 @@ if ($action === 'verify-otp') {
     }
     save_user($phone, $role, $name, $mode);
 
-    $installOk = null;
-    if (! empty($input['send_install'])) {
-        $link = allowed_install_url(trim((string) ($input['url'] ?? 'https://parzinwin.ir')));
-        $text = 'پرزین: پیامک فعال است. ورود و نصب از این آدرس: '.$link;
-        $installOk = niazpardaz_send($cfg, $phone, $text, false);
-    }
-
     json_out([
         'ok' => true,
         'message' => $mode === 'register' ? 'ثبت‌نام تأیید شد.' : 'ورود تأیید شد.',
         'role' => $role,
         'mode' => $mode,
         'name' => $name,
-        'install' => $installOk,
     ]);
 }
 
