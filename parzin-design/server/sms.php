@@ -124,10 +124,23 @@ function wipe_one_legacy_web_config(string $legacy): void
     }
 }
 
+function is_placeholder_secret(string $value): bool
+{
+    $value = trim($value);
+    if ($value === '') {
+        return true;
+    }
+
+    return str_starts_with($value, 'change-me-')
+        || $value === '1000'
+        || str_contains(strtolower($value), 'example')
+        || str_contains(strtolower($value), 'placeholder');
+}
+
 function legacy_config_has_secrets(array $data): bool
 {
     foreach (['api_key', 'password', 'admin_token', 'staff_code', 'username', 'from_number'] as $key) {
-        if (trim((string) ($data[$key] ?? '')) !== '') {
+        if (! is_placeholder_secret((string) ($data[$key] ?? ''))) {
             return true;
         }
     }
@@ -137,12 +150,19 @@ function legacy_config_has_secrets(array $data): bool
 
 function merge_config_secrets(array $base, array $incoming): array
 {
-    foreach (['api_key', 'password', 'admin_token', 'staff_code', 'username', 'from_number', 'base_url', 'otp_template'] as $key) {
+    $envAdmin = trim((string) (getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
+    foreach (['api_key', 'password', 'staff_code', 'username', 'from_number', 'base_url', 'otp_template', 'admin_token'] as $key) {
+        if ($key === 'admin_token' && $envAdmin !== '') {
+            // Keep file admin_token blank so the environment token remains authoritative.
+            unset($base['admin_token']);
+            continue;
+        }
         $incomingValue = trim((string) ($incoming[$key] ?? ''));
         $baseValue = trim((string) ($base[$key] ?? ''));
-        if ($baseValue === '' && $incomingValue !== '') {
-            $base[$key] = $incoming[$key];
+        if ($baseValue !== '' || is_placeholder_secret($incomingValue)) {
+            continue;
         }
+        $base[$key] = $incoming[$key];
     }
 
     return $base;
