@@ -124,23 +124,27 @@ function wipe_one_legacy_web_config(string $legacy): void
     }
 }
 
-function is_placeholder_secret(string $value): bool
+function is_example_placeholder(string $key, string $value): bool
 {
     $value = trim($value);
     if ($value === '') {
         return true;
     }
+    // Only skip exact sample values from sms-config.example.json — never substring-match real secrets.
+    if ($key === 'admin_token') {
+        return $value === 'change-me-admin-token';
+    }
+    if ($key === 'staff_code') {
+        return $value === 'change-me-staff-code';
+    }
 
-    return str_starts_with($value, 'change-me-')
-        || $value === '1000'
-        || str_contains(strtolower($value), 'example')
-        || str_contains(strtolower($value), 'placeholder');
+    return false;
 }
 
 function legacy_config_has_secrets(array $data): bool
 {
     foreach (['api_key', 'password', 'admin_token', 'staff_code', 'username', 'from_number'] as $key) {
-        if (! is_placeholder_secret((string) ($data[$key] ?? ''))) {
+        if (! is_example_placeholder($key, (string) ($data[$key] ?? ''))) {
             return true;
         }
     }
@@ -159,7 +163,7 @@ function merge_config_secrets(array $base, array $incoming): array
         }
         $incomingValue = trim((string) ($incoming[$key] ?? ''));
         $baseValue = trim((string) ($base[$key] ?? ''));
-        if ($baseValue !== '' || is_placeholder_secret($incomingValue)) {
+        if ($baseValue !== '' || is_example_placeholder($key, $incomingValue)) {
             continue;
         }
         $base[$key] = $incoming[$key];
