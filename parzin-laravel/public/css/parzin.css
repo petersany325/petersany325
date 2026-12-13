@@ -841,6 +841,10 @@ ol {
   color: rgba(248, 250, 252, 0.78);
 }
 
+.quote-page .quote-copy p.error {
+  color: #f0b4b4;
+}
+
 .wa-float {
   position: fixed;
   inset-inline-start: 1rem;
