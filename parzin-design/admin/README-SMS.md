@@ -1,7 +1,11 @@
-# درگاه نیازپرداز
+# Niazpardaz SMS setup
 
-کلید را در `admin/sms.html` بگذارید یا در فرم امن Cursor برای `NIAZPARDAZ_API_KEY` و `NIAZPARDAZ_FROM_NUMBER`.
+Live secrets must stay **outside** the web tree.
 
-فایل سرور: `server/sms-config.json` (در git نیست). نمونه: `server/sms-config.example.json`.
+1. Copy `server/sms-config.example.json` to `~/parzin-sms-data/sms-config.json`
+   (or set `PARZIN_SMS_DATA_DIR` to another offline directory and put `sms-config.json` there).
+2. Set `admin_token` in that file (or set `PARZIN_SMS_ADMIN_TOKEN` in the environment).
+3. Open `admin/sms.html`, enter the admin token, then save API key / sender / staff code.
 
-ارسال لینک نصب: `POST server/sms.php?action=send-install` با `{ "phone": "09…", "url": "https://…" }`.
+Do **not** keep a live `server/sms-config.json` or `server/data/sms-config.json`.
+Those paths are ignored for loading; any leftover copy is migrated out and removed when `sms.php` runs.

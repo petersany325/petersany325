@@ -83,6 +83,14 @@ function data_dir(): string
     ], 503);
 }
 
+function legacy_web_config_paths(): array
+{
+    return [
+        package_root().'/server/data/sms-config.json',
+        package_root().'/server/sms-config.json',
+    ];
+}
+
 function config_path(): string
 {
     $home = trim((string) (getenv('HOME') ?: ''));
@@ -94,17 +102,44 @@ function config_path(): string
     if ($home !== '') {
         $search[] = $home.'/parzin-sms-data/sms-config.json';
     }
-    // Read-only legacy migration paths (never write here).
-    $search[] = package_root().'/server/data/sms-config.json';
-    $search[] = package_root().'/server/sms-config.json';
-
-    foreach ($search as $legacy) {
-        if (is_file($legacy)) {
-            return $legacy;
+    foreach ($search as $path) {
+        if (is_file($path) && ! is_inside_web_package($path)) {
+            return $path;
         }
     }
 
     return data_dir().'/sms-config.json';
+}
+
+/**
+ * One-time move of leftover in-tree secrets into the offline data dir, then delete the web copies.
+ */
+function migrate_legacy_web_config(): void
+{
+    $safe = config_path();
+    if (is_file($safe)) {
+        foreach (legacy_web_config_paths() as $legacy) {
+            if (is_file($legacy)) {
+                @unlink($legacy);
+            }
+        }
+
+        return;
+    }
+    foreach (legacy_web_config_paths() as $legacy) {
+        if (! is_file($legacy)) {
+            continue;
+        }
+        $raw = (string) file_get_contents($legacy);
+        $data = json_decode($raw, true);
+        if (! is_array($data)) {
+            continue;
+        }
+        if (@file_put_contents($safe, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) !== false) {
+            @unlink($legacy);
+        }
+        break;
+    }
 }
 
 function users_path(): string
@@ -124,8 +159,9 @@ function otp_store_path(): string
 
 function load_config(): array
 {
+    migrate_legacy_web_config();
     $path = config_path();
-    if (! is_file($path)) {
+    if (! is_file($path) || is_inside_web_package($path)) {
         return [];
     }
     $raw = file_get_contents($path);
