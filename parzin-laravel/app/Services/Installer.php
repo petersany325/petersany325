@@ -30,6 +30,16 @@ class Installer
             File::put($envPath, "APP_NAME=Parzin\nAPP_ENV=production\nAPP_DEBUG=false\n");
         }
 
+        // Copied .env.example is local/debug; never leave that on an uninstalled host.
+        self::writeEnv([
+            'APP_ENV' => 'production',
+            'APP_DEBUG' => 'false',
+        ]);
+        config([
+            'app.env' => 'production',
+            'app.debug' => false,
+        ]);
+
         $key = (string) config('app.key');
         if ($key !== '') {
             return;
@@ -38,8 +48,6 @@ class Installer
         $appKey = 'base64:'.base64_encode(random_bytes(32));
         self::writeEnv([
             'APP_KEY' => $appKey,
-            'APP_ENV' => 'production',
-            'APP_DEBUG' => 'false',
             'SESSION_DRIVER' => 'file',
             'CACHE_STORE' => 'file',
         ]);
