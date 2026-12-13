@@ -62,14 +62,14 @@ class Installer
                 'SESSION_DRIVER' => 'file',
                 'CACHE_STORE' => 'file',
             ]);
+            config([
+                'app.key' => $appKey,
+                'session.driver' => 'file',
+                'cache.default' => 'file',
+            ]);
         } catch (Throwable) {
-            // In-memory key is enough to render the installer.
+            // Do not install a throwaway key; the next request would rotate it and break CSRF.
         }
-        config([
-            'app.key' => $appKey,
-            'session.driver' => 'file',
-            'cache.default' => 'file',
-        ]);
     }
 
     public static function markInstalled(): void
