@@ -88,13 +88,12 @@ ol {
   height: var(--nav-h);
   display: flex;
   align-items: center;
-  background: rgba(14, 16, 20, 0.88);
-  backdrop-filter: blur(12px);
+  background: rgba(14, 16, 20, 0.94);
   transition: background 0.35s var(--ease);
 }
 
 .site-nav.is-scrolled {
-  background: rgba(14, 16, 20, 0.96);
+  background: rgba(14, 16, 20, 0.98);
 }
 
 .nav-inner {
@@ -232,9 +231,10 @@ ol {
 .hero-shade {
   position: absolute;
   inset: 0;
+  /* Physical "to left" darkens the RTL content side (inline-start). */
   background:
     linear-gradient(
-      to inline-end,
+      to left,
       rgba(8, 10, 14, 0.9) 0%,
       rgba(8, 10, 14, 0.58) 42%,
       rgba(8, 10, 14, 0.28) 100%
@@ -760,6 +760,9 @@ html.js .reveal.is-visible {
     position: fixed;
     inset-inline: 0;
     top: calc(var(--banner-h) + var(--nav-h));
+    max-height: calc(100dvh - var(--banner-h) - var(--nav-h));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     background: rgba(14, 16, 20, 0.98);
     flex-direction: column;
     align-items: stretch;
