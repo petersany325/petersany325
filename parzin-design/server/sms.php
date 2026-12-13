@@ -254,18 +254,36 @@ function save_config(array $data): bool
 
 function admin_token_expected(array $cfg): string
 {
-    return trim((string) ($cfg['admin_token'] ?? getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
+    $fromFile = trim((string) ($cfg['admin_token'] ?? ''));
+    if ($fromFile !== '' && ! is_example_placeholder('admin_token', $fromFile)) {
+        return $fromFile;
+    }
+
+    return trim((string) (getenv('PARZIN_SMS_ADMIN_TOKEN') ?: ''));
+}
+
+function staff_code_expected(array $cfg): string
+{
+    $fromFile = trim((string) ($cfg['staff_code'] ?? ''));
+    if ($fromFile !== '' && ! is_example_placeholder('staff_code', $fromFile)) {
+        return $fromFile;
+    }
+
+    return '';
 }
 
 function admin_token_ok(array $input, array $cfg): bool
 {
     $expected = admin_token_expected($cfg);
-    if ($expected === '') {
+    if ($expected === '' || is_example_placeholder('admin_token', $expected)) {
         return false;
     }
     $provided = trim((string) ($input['admin_token'] ?? $_SERVER['HTTP_X_PARZIN_ADMIN'] ?? ''));
+    if ($provided === '' || is_example_placeholder('admin_token', $provided)) {
+        return false;
+    }
 
-    return $provided !== '' && hash_equals($expected, $provided);
+    return hash_equals($expected, $provided);
 }
 
 function require_admin(array $input, array $cfg): void
@@ -634,8 +652,13 @@ if ($action === 'save-config') {
         'base_url' => sanitize_base_url((string) ($input['base_url'] ?? ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'))),
         'otp_template' => $otpTemplate !== '' ? $otpTemplate : (string) ($cfg['otp_template'] ?? 'کد تأیید پرزین: {code}'),
         'admin_token' => $nextToken !== '' ? $nextToken : $existingToken,
-        'staff_code' => $staffCode !== '' ? $staffCode : (string) ($cfg['staff_code'] ?? ''),
+        'staff_code' => ($staffCode !== '' && ! is_example_placeholder('staff_code', $staffCode))
+            ? $staffCode
+            : staff_code_expected($cfg),
     ];
+    if (is_example_placeholder('admin_token', (string) ($newCfg['admin_token'] ?? ''))) {
+        $newCfg['admin_token'] = admin_token_expected($cfg);
+    }
     $target = data_dir().'/sms-config.json';
     if (! file_put_contents($target, json_encode($newCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX)) {
         json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه داده خارج از وب‌روت را بررسی کنید.'], 500);
@@ -653,7 +676,7 @@ if ($action === 'get-config') {
             'from_number' => $cfg['from_number'] ?? '',
             'base_url' => $cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi',
             'otp_template' => $cfg['otp_template'] ?? 'کد تأیید پرزین: {code}',
-            'staff_code_set' => trim((string) ($cfg['staff_code'] ?? '')) !== '',
+            'staff_code_set' => staff_code_expected($cfg) !== '',
             'admin_token_set' => admin_token_expected($cfg) !== '',
         ],
     ]);
@@ -667,9 +690,9 @@ if ($action === 'send-otp') {
         json_out(['ok' => false, 'message' => 'شماره موبایل معتبر نیست.'], 422);
     }
     if ($role === 'staff') {
-        $staffCode = trim((string) ($cfg['staff_code'] ?? ''));
+        $staffCode = staff_code_expected($cfg);
         $provided = trim((string) ($input['staff_code'] ?? ''));
-        if ($staffCode === '' || $provided === '' || ! hash_equals($staffCode, $provided)) {
+        if ($staffCode === '' || $provided === '' || is_example_placeholder('staff_code', $provided) || ! hash_equals($staffCode, $provided)) {
             json_out(['ok' => false, 'message' => 'کد کارمندی معتبر نیست.'], 403);
         }
     }
