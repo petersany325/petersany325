@@ -29,28 +29,82 @@ function json_out(array $data, int $code = 200): void
     exit;
 }
 
+function package_root(): string
+{
+    return str_replace('\\', '/', dirname(__DIR__));
+}
+
+function is_inside_web_package(string $path): bool
+{
+    $root = package_root();
+    $normalized = rtrim(str_replace('\\', '/', $path), '/');
+    $realRoot = realpath($root) ?: $root;
+    $realPath = realpath($normalized) ?: $normalized;
+
+    return str_starts_with($realPath, rtrim(str_replace('\\', '/', (string) $realRoot), '/'));
+}
+
 function data_dir(): string
 {
-    $dir = __DIR__.'/data';
-    if (! is_dir($dir)) {
-        mkdir($dir, 0700, true);
+    static $resolved = null;
+    if (is_string($resolved)) {
+        return $resolved;
     }
 
-    return $dir;
+    $candidates = [];
+    $env = trim((string) (getenv('PARZIN_SMS_DATA_DIR') ?: ''));
+    if ($env !== '') {
+        $candidates[] = $env;
+    }
+    $home = trim((string) (getenv('HOME') ?: ''));
+    if ($home !== '') {
+        $candidates[] = $home.'/parzin-sms-data';
+    }
+
+    foreach ($candidates as $dir) {
+        $dir = rtrim(str_replace('\\', '/', $dir), '/');
+        if ($dir === '' || is_inside_web_package($dir)) {
+            continue;
+        }
+        if (! is_dir($dir) && ! @mkdir($dir, 0700, true) && ! is_dir($dir)) {
+            continue;
+        }
+        if (! is_writable($dir) || is_inside_web_package($dir)) {
+            continue;
+        }
+        $resolved = $dir;
+
+        return $resolved;
+    }
+
+    json_out([
+        'ok' => false,
+        'message' => 'پوشه امن داده پیامک در دسترس نیست. PARZIN_SMS_DATA_DIR را خارج از وب‌روت تنظیم کنید.',
+    ], 503);
 }
 
 function config_path(): string
 {
-    $preferred = data_dir().'/sms-config.json';
-    $legacy = __DIR__.'/sms-config.json';
-    if (is_file($preferred)) {
-        return $preferred;
+    $home = trim((string) (getenv('HOME') ?: ''));
+    $envDir = trim((string) (getenv('PARZIN_SMS_DATA_DIR') ?: ''));
+    $search = [];
+    if ($envDir !== '') {
+        $search[] = rtrim($envDir, '/').'/sms-config.json';
     }
-    if (is_file($legacy)) {
-        return $legacy;
+    if ($home !== '') {
+        $search[] = $home.'/parzin-sms-data/sms-config.json';
+    }
+    // Read-only legacy migration paths (never write here).
+    $search[] = package_root().'/server/data/sms-config.json';
+    $search[] = package_root().'/server/sms-config.json';
+
+    foreach ($search as $legacy) {
+        if (is_file($legacy)) {
+            return $legacy;
+        }
     }
 
-    return $preferred;
+    return data_dir().'/sms-config.json';
 }
 
 function users_path(): string
@@ -116,7 +170,7 @@ function require_admin(array $input, array $cfg): void
     if (admin_token_expected($cfg) === '') {
         json_out([
             'ok' => false,
-            'message' => 'توکن ادمین روی سرور تنظیم نشده. فایل server/data/sms-config.json را از نمونه بسازید یا PARZIN_SMS_ADMIN_TOKEN را در محیط سرور قرار دهید.',
+            'message' => 'توکن ادمین روی سرور تنظیم نشده. sms-config.json را خارج از وب‌روت (PARZIN_SMS_DATA_DIR یا ~/parzin-sms-data) از نمونه بسازید یا PARZIN_SMS_ADMIN_TOKEN را تنظیم کنید.',
         ], 503);
     }
     if (! admin_token_ok($input, $cfg)) {
@@ -416,12 +470,11 @@ if ($action === 'save-config') {
     if ($newCfg['password'] === '' && isset($cfg['password'])) {
         $newCfg['password'] = (string) $cfg['password'];
     }
-    // Always write under data/
     $target = data_dir().'/sms-config.json';
     if (! file_put_contents($target, json_encode($newCfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX)) {
-        json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه server/data را بررسی کنید.'], 500);
+        json_out(['ok' => false, 'message' => 'نوشتن فایل تنظیمات ممکن نیست. دسترسی نوشتن پوشه داده خارج از وب‌روت را بررسی کنید.'], 500);
     }
-    json_out(['ok' => true, 'message' => 'تنظیمات نیازپرداز در مسیر محافظت‌شده server/data ذخیره شد.']);
+    json_out(['ok' => true, 'message' => 'تنظیمات نیازپرداز خارج از وب‌روت ذخیره شد.']);
 }
 
 if ($action === 'get-config') {

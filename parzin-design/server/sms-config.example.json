@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy this file to server/data/sms-config.json and set admin_token before using the admin UI.",
+  "_comment": "Copy to ~/parzin-sms-data/sms-config.json (or PARZIN_SMS_DATA_DIR) and set admin_token. Do not keep live secrets under server/.",
   "api_key": "",
   "username": "",
   "password": "",

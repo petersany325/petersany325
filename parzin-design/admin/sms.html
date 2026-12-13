@@ -12,7 +12,7 @@
     <section class="auth-card">
       <p class="eyebrow">ادمین</p>
       <h1>درگاه پیامک نیازپرداز</h1>
-      <p>اول یک‌بار روی سرور فایل <code>server/data/sms-config.json</code> را از نمونه بسازید و <code>admin_token</code> بگذارید (یا <code>PARZIN_SMS_ADMIN_TOKEN</code>). بدون آن، ذخیره از وب ممکن نیست. کلید API داخل پوشه محافظت‌شده <code>server/data</code> می‌ماند.</p>
+      <p>اول <code>admin_token</code> را خارج از وب‌روت بگذارید: کپی نمونه به <code>~/parzin-sms-data/sms-config.json</code> یا متغیر <code>PARZIN_SMS_ADMIN_TOKEN</code> / <code>PARZIN_SMS_DATA_DIR</code>. بدون آن ذخیره از وب ممکن نیست. کلید API هرگز زیر <code>server/</code> نوشته نمی‌شود.</p>
       <form class="auth-form" id="smsForm">
         <label class="auth-field">توکن ادمین
           <span class="auth-pill"><span class="auth-pill-glow"></span>

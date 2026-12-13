@@ -1,4 +1,5 @@
 {
+  "_comment": "Example only. Live file must live outside the web tree (see PARZIN_SMS_DATA_DIR / ~/parzin-sms-data).",
   "api_key": "",
   "username": "",
   "password": "",
