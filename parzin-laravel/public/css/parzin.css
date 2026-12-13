@@ -645,6 +645,7 @@ ol {
   width: 100%;
 }
 
+.quote .error,
 .quote-form .error {
   color: #f0b4b4;
   font-size: 0.85rem;
