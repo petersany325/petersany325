@@ -80,7 +80,7 @@ class EditAdminProfile extends BaseEditProfile
             ->rule(Password::default())
             ->autocomplete('new-password')
             ->dehydrated(fn (#[SensitiveParameter] $state): bool => filled($state))
-            ->dehydrateStateUsing(fn (#[SensitiveParameter] $state): string => Hash::make($state))
+            ->dehydrateStateUsing(fn (#[SensitiveParameter] $state): string => $state)
             ->live(debounce: 500)
             ->same('passwordConfirmation');
     }

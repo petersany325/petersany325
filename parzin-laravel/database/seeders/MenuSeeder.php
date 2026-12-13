@@ -12,21 +12,21 @@ class MenuSeeder extends Seeder
     {
         $header = [
             ['label' => 'خانه', 'url' => '/', 'style' => 'regular', 'sort_order' => 1],
-            ['label' => 'محصولات', 'url' => '/#products', 'style' => 'regular', 'sort_order' => 2],
-            ['label' => 'خدمات', 'url' => '/#services', 'style' => 'regular', 'sort_order' => 3],
-            ['label' => 'پروژه‌ها', 'url' => '/#projects', 'style' => 'regular', 'sort_order' => 4],
+            ['label' => 'محصولات', 'url' => '/p/products', 'style' => 'regular', 'sort_order' => 2],
+            ['label' => 'خدمات', 'url' => '/p/services', 'style' => 'regular', 'sort_order' => 3],
+            ['label' => 'پروژه‌ها', 'url' => '/p/projects', 'style' => 'regular', 'sort_order' => 4],
             ['label' => 'بلاگ', 'url' => '/blog', 'style' => 'fancy', 'sort_order' => 5],
-            ['label' => 'سفارش و استعلام', 'url' => '/#quote', 'style' => 'cta', 'sort_order' => 6],
-            ['label' => 'درباره ما', 'url' => '/#about', 'style' => 'regular', 'sort_order' => 7],
+            ['label' => 'سفارش و استعلام', 'url' => '/quote', 'style' => 'cta', 'sort_order' => 6],
+            ['label' => 'درباره ما', 'url' => '/about', 'style' => 'regular', 'sort_order' => 7],
         ];
 
         $footer = [
-            ['label' => 'محصولات', 'url' => '/#products', 'style' => 'regular', 'sort_order' => 1],
-            ['label' => 'خدمات', 'url' => '/#services', 'style' => 'regular', 'sort_order' => 2],
-            ['label' => 'پروژه‌ها', 'url' => '/#projects', 'style' => 'regular', 'sort_order' => 3],
+            ['label' => 'محصولات', 'url' => '/p/products', 'style' => 'regular', 'sort_order' => 1],
+            ['label' => 'خدمات', 'url' => '/p/services', 'style' => 'regular', 'sort_order' => 2],
+            ['label' => 'پروژه‌ها', 'url' => '/p/projects', 'style' => 'regular', 'sort_order' => 3],
             ['label' => 'بلاگ', 'url' => '/blog', 'style' => 'regular', 'sort_order' => 4],
-            ['label' => 'سفارش و استعلام', 'url' => '/#quote', 'style' => 'cta', 'sort_order' => 5],
-            ['label' => 'درباره ما', 'url' => '/#about', 'style' => 'regular', 'sort_order' => 6],
+            ['label' => 'سفارش و استعلام', 'url' => '/quote', 'style' => 'cta', 'sort_order' => 5],
+            ['label' => 'درباره ما', 'url' => '/about', 'style' => 'regular', 'sort_order' => 6],
             ['label' => 'حریم خصوصی', 'url' => '/p/privacy', 'style' => 'regular', 'sort_order' => 7],
             ['label' => 'شرایط استفاده', 'url' => '/p/terms', 'style' => 'regular', 'sort_order' => 8],
         ];
@@ -39,6 +39,8 @@ class MenuSeeder extends Seeder
                 Menu::query()->create($row + ['location' => 'footer', 'is_active' => true]);
             }
         }
+
+        Menu::query()->where('url', '/#quote')->update(['url' => '/quote']);
 
         Setting::many([
             'footer_about' => Setting::get('footer_about') ?: 'گروه تولیدی و بازرگانی پرزین؛ تولید و تأمین محصولات آلومینیومی با کیفیت برای پروژه‌های ساختمانی و صنعتی.',

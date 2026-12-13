@@ -44,4 +44,12 @@ class SiteController extends Controller
 
         return view('site.page', compact('page'));
     }
+
+    public function about(): View
+    {
+        $page = Page::query()->where('slug', 'about')->where('is_published', true)->first();
+        abort_unless($page, 404);
+
+        return view('site.page', compact('page'));
+    }
 }
