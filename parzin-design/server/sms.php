@@ -137,6 +137,10 @@ function is_example_placeholder(string $key, string $value): bool
     if ($key === 'staff_code') {
         return $value === 'change-me-staff-code';
     }
+    if ($key === 'from_number') {
+        // Exact sample sender from sms-config.example.json only.
+        return $value === '1000';
+    }
 
     return false;
 }
@@ -493,11 +497,11 @@ function sanitize_base_url(string $url): string
 function niazpardaz_send(array $cfg, string $to, string $text, bool $includeRaw = false): array
 {
     $base = sanitize_base_url((string) ($cfg['base_url'] ?? 'https://login.niazpardaz.ir/api/v2/RestWebApi'));
-    $from = (string) ($cfg['from_number'] ?? '');
+    $from = trim((string) ($cfg['from_number'] ?? ''));
     $apiKey = trim((string) ($cfg['api_key'] ?? getenv('NIAZPARDAZ_API_KEY') ?: ''));
     $user = trim((string) ($cfg['username'] ?? ''));
     $pass = (string) ($cfg['password'] ?? '');
-    if ($from === '') {
+    if ($from === '' || is_example_placeholder('from_number', $from)) {
         $from = trim((string) (getenv('NIAZPARDAZ_FROM_NUMBER') ?: ''));
     }
 
