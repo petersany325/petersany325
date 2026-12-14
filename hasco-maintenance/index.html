@@ -50,7 +50,8 @@
       width: min(100%, 960px);
       border-radius: 16px;
       overflow: hidden;
-      background: #000;
+      background: #000 center / contain no-repeat;
+      background-image: url("/maintenance/assets/poster.jpg");
       box-shadow:
         0 0 0 1px var(--line),
         0 22px 50px rgba(0, 0, 0, 0.45);
@@ -62,7 +63,7 @@
       height: 100%;
       display: block;
       object-fit: contain;
-      background: #000;
+      background: transparent;
     }
 
     .sound-btn {
@@ -143,7 +144,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .stage video { display: none; }
+      .stage video,
+      .sound-btn {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -175,6 +179,19 @@
       var btn = document.getElementById("soundBtn");
       if (!video || !btn) return;
 
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduceMotion) {
+        video.removeAttribute("autoplay");
+        video.pause();
+        video.removeAttribute("src");
+        while (video.firstChild) {
+          video.removeChild(video.firstChild);
+        }
+        video.load();
+        btn.hidden = true;
+        return;
+      }
+
       var mobile = window.matchMedia("(max-width: 768px)").matches;
       var base = "/maintenance/assets/";
       var sources = mobile
@@ -196,6 +213,7 @@
       video.load();
 
       var wantsSound = true;
+      var playToken = 0;
 
       function setBtn(muted) {
         btn.setAttribute("aria-pressed", muted ? "false" : "true");
@@ -203,35 +221,45 @@
       }
 
       function tryPlay(withSound) {
+        var token = ++playToken;
         video.muted = !withSound;
         var playPromise = video.play();
         if (playPromise && typeof playPromise.then === "function") {
           return playPromise.then(function () {
+            if (token !== playToken) return false;
             setBtn(video.muted);
             return true;
           }).catch(function () {
+            if (token !== playToken) return false;
+            // Only auto-fallback to muted when this attempt still owns the token.
             video.muted = true;
             setBtn(true);
+            var mutedToken = ++playToken;
             return video.play().then(function () {
+              if (mutedToken !== playToken) return false;
               return false;
             }).catch(function () {
               return false;
             });
           });
         }
-        setBtn(video.muted);
+        if (token === playToken) setBtn(video.muted);
         return Promise.resolve(!video.muted);
       }
 
       tryPlay(true);
 
       btn.addEventListener("click", function () {
+        playToken += 1;
         if (video.muted || video.paused) {
           wantsSound = true;
           video.muted = false;
+          var token = playToken;
           video.play().then(function () {
+            if (token !== playToken) return;
             setBtn(false);
           }).catch(function () {
+            if (token !== playToken) return;
             setBtn(true);
           });
         } else {
@@ -243,10 +271,11 @@
 
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
+          playToken += 1;
           video.pause();
-        } else {
-          tryPlay(!video.muted && wantsSound);
+          return;
         }
+        tryPlay(Boolean(wantsSound));
       });
     })();
   </script>
