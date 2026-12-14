@@ -212,7 +212,8 @@
       });
       video.load();
 
-      var wantsSound = true;
+      // Only true after the user explicitly enables sound.
+      var wantsSound = false;
       var playToken = 0;
 
       function setBtn(muted) {
@@ -228,10 +229,11 @@
           return playPromise.then(function () {
             if (token !== playToken) return false;
             setBtn(video.muted);
-            return true;
+            return !video.muted;
           }).catch(function () {
             if (token !== playToken) return false;
-            // Only auto-fallback to muted when this attempt still owns the token.
+            // Browser blocked audible autoplay — stay muted and remember that.
+            wantsSound = false;
             video.muted = true;
             setBtn(true);
             var mutedToken = ++playToken;
@@ -247,7 +249,8 @@
         return Promise.resolve(!video.muted);
       }
 
-      tryPlay(true);
+      // Start muted for reliable autoplay; user can unmute with the button.
+      tryPlay(false);
 
       btn.addEventListener("click", function () {
         playToken += 1;
@@ -260,6 +263,8 @@
             setBtn(false);
           }).catch(function () {
             if (token !== playToken) return;
+            wantsSound = false;
+            video.muted = true;
             setBtn(true);
           });
         } else {
