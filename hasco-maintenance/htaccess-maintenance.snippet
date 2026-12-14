@@ -1,0 +1,11 @@
+# BEGIN HASCO maintenance landing
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Clean homepage only: / or /index.php with an empty query string
+RewriteCond %{QUERY_STRING} ^$
+RewriteCond %{REQUEST_URI} ^/(index\.php)?$
+RewriteCond %{REQUEST_URI} !^/wp-admin [NC]
+RewriteCond %{REQUEST_URI} !^/wp-login\.php [NC]
+RewriteRule ^ /maintenance/index.html [L]
+</IfModule>
+# END HASCO maintenance landing
