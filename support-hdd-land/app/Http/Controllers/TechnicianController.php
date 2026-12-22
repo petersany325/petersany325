@@ -6,6 +6,7 @@ use App\Models\Technician;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class TechnicianController extends Controller
@@ -36,14 +37,18 @@ class TechnicianController extends Controller
 
         $userId = null;
         if ($request->boolean('create_login')) {
-            $user = User::create([
+            $login = [
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'password' => Hash::make($data['password']),
                 'role' => 'technician',
                 'is_active' => true,
-            ]);
+            ];
+            if (Schema::hasColumn('users', 'work_percent')) {
+                $login['work_percent'] = (int) ($data['commission_percent'] ?? 0);
+            }
+            $user = User::create($login);
             $userId = $user->id;
         }
 
@@ -74,13 +79,21 @@ class TechnicianController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $commission = (int) ($data['commission_percent'] ?? 0);
         $technician->update([
             'name' => $data['name'],
             'phone' => $data['phone'] ?? null,
             'specialty' => $data['specialty'] ?? null,
-            'commission_percent' => (int) ($data['commission_percent'] ?? 0),
+            'commission_percent' => $commission,
             'is_active' => $request->boolean('is_active', true),
         ]);
+
+        if ($technician->user_id && Schema::hasColumn('users', 'work_percent')) {
+            User::query()
+                ->where('id', $technician->user_id)
+                ->where('role', 'technician')
+                ->update(['work_percent' => $commission]);
+        }
 
         return redirect()->route('technicians.index')->with('success', 'اطلاعات تعمیرکار به‌روزرسانی شد.');
     }

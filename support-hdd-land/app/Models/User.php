@@ -13,6 +13,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'name', 'email', 'phone', 'password', 'role', 'is_active',
+    'work_percent', 'monthly_salary',
     'permissions', 'can_login_otp', 'can_login_password',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -36,6 +37,34 @@ class User extends Authenticatable
     public function technician(): HasOne
     {
         return $this->hasOne(Technician::class);
+    }
+
+    public function displayedWorkPercent(): int
+    {
+        $own = (int) ($this->work_percent ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+
+        if ($this->role === 'technician') {
+            return (int) ($this->technician?->commission_percent ?? 0);
+        }
+
+        return $own;
+    }
+
+    public function displayedMonthlySalary(): int
+    {
+        $own = (int) ($this->monthly_salary ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+
+        if ($this->role === 'technician') {
+            return (int) ($this->technician?->monthly_salary ?? 0);
+        }
+
+        return $own;
     }
 
     public function isAdmin(): bool

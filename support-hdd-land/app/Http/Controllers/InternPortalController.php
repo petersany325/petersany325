@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DailyLogCategory;
 use App\Models\DailyLogEntry;
 use App\Models\Intern;
+use App\Services\InternPromotionService;
 use App\Support\DailyLogSettings;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,6 +30,7 @@ class InternPortalController extends Controller
 
         return view('intern.portal', [
             'intern' => $intern,
+            'promotionReady' => app(InternPromotionService::class)->ready(),
             'user' => $user,
             'categories' => $categories,
             'entries' => $entries,
@@ -41,6 +43,21 @@ class InternPortalController extends Controller
                 'quantity' => (int) $entries->sum(fn ($e) => (int) ($e->quantity ?? 0)),
             ],
         ]);
+    }
+
+    public function requestPromotion(Request $request, InternPromotionService $promotions)
+    {
+        $user = $request->user();
+        abort_unless($user && $user->isIntern(), 403);
+
+        $intern = Intern::query()->where('user_id', $user->id)->first();
+        if (! $intern) {
+            return back()->withErrors(['promotion' => 'پرونده کارآموزی برای این حساب پیدا نشد.']);
+        }
+
+        $promotions->request($intern, $user);
+
+        return back()->with('success', 'درخواست ارتقا به کارمند ثبت شد. تا تأیید مدیر، درصد کار و حقوق فعال نمی‌شود.');
     }
 
     public function store(Request $request)

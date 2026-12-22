@@ -26,6 +26,23 @@
         </div>
     </section>
 
+    @if($intern && ($promotionReady ?? false) && $user->isIntern())
+    <section class="panel" style="margin-bottom:12px;">
+        <h3 style="margin-top:0;">ارتقا به کارمند</h3>
+        @if(($intern->promotion_status ?? 'none') === 'pending')
+            <p class="lead">درخواست شما ثبت شده و منتظر تأیید مدیر است. تا آن موقع نقش کارمند، درصد کار و حقوق فعال نمی‌شود.</p>
+        @elseif(($intern->promotion_status ?? 'none') === 'approved')
+            <p class="lead">ارتقا تأیید شده است. درصد کار {{ (int) $intern->promotion_percent }}٪ و حقوق {{ number_format((int) $intern->promotion_salary) }} تومان فعال است.</p>
+        @else
+            <p class="lead">اگر دوره تمام شده، درخواست ارتقا بدهید. مدیر درصد کار و حقوق را موقع تأیید مشخص می‌کند.</p>
+            <form method="POST" action="{{ route('intern.promotion') }}">
+                @csrf
+                <button class="btn btn-primary" type="submit">درخواست ارتقا به کارمند</button>
+            </form>
+        @endif
+    </section>
+    @endif
+
     <section class="panel" style="margin-bottom:12px;">
         <div class="daybook-stats">
             <div><span>امروز</span><strong>{{ jalali_date($date) }}</strong></div>

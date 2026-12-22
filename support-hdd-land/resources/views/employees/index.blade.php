@@ -43,6 +43,12 @@
                 </header>
                 <div class="emp-card-body">
                     <div class="emp-phone" dir="ltr">{{ $employee->phone ?: '—' }}</div>
+                    @if($payReady ?? false)
+                        <div class="muted" style="font-size:11px;margin-top:4px;">
+                            درصد کار {{ $employee->displayedWorkPercent() }}٪
+                            · حقوق {{ number_format($employee->displayedMonthlySalary()) }} تومان
+                        </div>
+                    @endif
                     <div class="emp-login-chips">
                         @if($employee->can_login_otp)
                             <span class="chip chip-sms">موبایل / SMS</span>

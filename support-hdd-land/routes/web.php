@@ -151,6 +151,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('auth')->prefix('intern')->name('intern.')->group(function () {
         Route::get('/', [InternPortalController::class, 'index'])->name('portal');
         Route::post('/log', [InternPortalController::class, 'store'])->name('log');
+        Route::post('/promotion', [InternPortalController::class, 'requestPromotion'])->name('promotion');
     });
 
     Route::middleware(EnsurePermission::class.':notifications')->group(function () {
@@ -195,8 +196,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsurePermission::class.':employees')->group(function () {
         Route::resource('employees', EmployeeController::class)->except(['show']);
         Route::post('employees/{employee}/welcome-sms', [EmployeeController::class, 'sendWelcome'])->name('employees.welcome-sms');
+        Route::get('interns/promotions', [InternController::class, 'promotions'])->name('interns.promotions');
         Route::resource('interns', InternController::class)->except(['show']);
         Route::post('interns/{intern}/welcome-sms', [InternController::class, 'sendWelcomeSms'])->name('interns.welcome-sms');
+        Route::post('interns/{intern}/promotion', [InternController::class, 'requestPromotion'])->name('interns.promotion.request');
+        Route::post('interns/{intern}/promotion/approve', [InternController::class, 'approvePromotion'])->name('interns.promotion.approve');
+        Route::post('interns/{intern}/promotion/reject', [InternController::class, 'rejectPromotion'])->name('interns.promotion.reject');
         Route::get('staff-sms/templates', [StaffSmsTemplateController::class, 'edit'])->name('staff-sms.templates');
         Route::post('staff-sms/templates', [StaffSmsTemplateController::class, 'update'])->name('staff-sms.templates.save');
     });

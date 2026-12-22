@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Intern;
 use App\Models\SmsLog;
 use App\Models\User;
+use App\Services\InternPromotionService;
 use App\Services\NiazpardazSmsService;
 use App\Support\Permissions;
 use App\Support\StaffSmsTemplates;
@@ -26,6 +27,7 @@ class InternController extends Controller
 
         return view('interns.index', [
             'interns' => $interns,
+            'promotionReady' => app(InternPromotionService::class)->ready(),
             'stats' => [
                 'total' => $all->count(),
                 'active' => $all->where('is_active', true)->filter(fn ($i) => $i->start_date <= $today && $i->end_date >= $today)->count(),
@@ -82,6 +84,7 @@ class InternController extends Controller
 
         return view('interns.edit', [
             'intern' => $intern,
+            'promotionReady' => app(InternPromotionService::class)->ready(),
             'permissions' => Permissions::INTERN_MANAGEABLE,
             'selected' => $intern->user
                 ? $intern->user->permissionList()
@@ -93,6 +96,8 @@ class InternController extends Controller
     {
         $data = $this->validated($request, $intern);
 
+        $approved = ($intern->promotion_status ?? 'none') === 'approved';
+
         $intern->update([
             'name' => $data['name'],
             'phone' => User::normalizePhone($data['phone']),
@@ -102,17 +107,73 @@ class InternController extends Controller
             'end_date' => $data['end_date'],
             'department' => $data['department'] ?? null,
             'notes' => $data['notes'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $approved ? false : $request->boolean('is_active', true),
         ]);
 
-        $this->syncPortalUser($request, $intern);
+        if (! $approved) {
+            $this->syncPortalUser($request, $intern);
+        }
 
         return redirect()->route('interns.index')->with('success', 'اطلاعات کارآموز به‌روزرسانی شد.');
     }
 
+    public function promotions(InternPromotionService $promotions)
+    {
+        $interns = $promotions->ready()
+            ? Intern::query()->with('user')->orderByDesc('id')->get()
+            : collect();
+
+        return view('interns.promotions', [
+            'ready' => $promotions->ready(),
+            'pending' => $interns->where('promotion_status', 'pending')->values(),
+            'others' => $interns->where('promotion_status', '!=', 'pending')->values(),
+            'isAdmin' => (bool) auth()->user()?->isAdmin(),
+        ]);
+    }
+
+    public function requestPromotion(Intern $intern, InternPromotionService $promotions)
+    {
+        $promotions->request($intern, auth()->user());
+
+        return back()->with('success', 'درخواست ارتقای '.$intern->name.' ثبت شد. تا تأیید مدیر، نقش کارمند و درصد و حقوق فعال نمی‌شود.');
+    }
+
+    public function approvePromotion(Request $request, Intern $intern, InternPromotionService $promotions)
+    {
+        $data = $request->validate([
+            'promotion_role' => ['required', Rule::in(['employee', 'technician'])],
+            'promotion_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'promotion_salary' => ['required', 'integer', 'min:0'],
+        ], [
+            'promotion_role.required' => 'نقش کارمند را انتخاب کنید.',
+            'promotion_percent.required' => 'درصد کار را وارد کنید.',
+            'promotion_salary.required' => 'حقوق ماهانه را وارد کنید.',
+        ]);
+
+        $promotions->approve(
+            $intern,
+            auth()->user(),
+            $data['promotion_role'],
+            (int) $data['promotion_percent'],
+            (int) $data['promotion_salary']
+        );
+
+        return back()->with('success', $intern->name.' کارمند شد. درصد کار و حقوق فعال شد.');
+    }
+
+    public function rejectPromotion(Intern $intern, InternPromotionService $promotions)
+    {
+        $promotions->reject($intern, auth()->user());
+
+        return back()->with('success', 'درخواست ارتقای '.$intern->name.' رد شد. درصد و حقوق فعال نشد.');
+    }
+
     public function destroy(Intern $intern)
     {
-        if ($intern->user) {
+        $promoted = ($intern->promotion_status ?? 'none') === 'approved'
+            || ($intern->user && $intern->user->role !== 'intern');
+
+        if ($intern->user && ! $promoted) {
             $intern->user->update([
                 'is_active' => false,
                 'can_login_otp' => false,
@@ -138,6 +199,10 @@ class InternController extends Controller
 
     private function syncPortalUser(Request $request, Intern $intern): void
     {
+        if (($intern->promotion_status ?? 'none') === 'approved') {
+            return;
+        }
+
         $enablePortal = $request->boolean('portal_enabled');
         $canOtp = $request->boolean('can_login_otp');
         $canPass = $request->boolean('can_login_password');
