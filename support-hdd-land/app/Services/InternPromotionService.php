@@ -6,6 +6,7 @@ use App\Models\Intern;
 use App\Models\Technician;
 use App\Models\User;
 use App\Support\Permissions;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -64,9 +65,12 @@ class InternPromotionService
 
         DB::transaction(function () use ($intern, $admin, $role, $percent, $salary) {
             $user = $this->ensureUser($intern);
+            $phone = User::normalizePhone($intern->phone) ?: $user->phone;
+            $this->assertPhoneAvailable($phone, $user->id);
+
             $payload = [
                 'name' => $intern->name,
-                'phone' => User::normalizePhone($intern->phone) ?: $user->phone,
+                'phone' => $phone,
                 'role' => $role,
                 'permissions' => Permissions::defaultsForRole($role),
                 'is_active' => true,
@@ -74,7 +78,14 @@ class InternPromotionService
                 'work_percent' => $percent,
                 'monthly_salary' => $salary,
             ];
-            $user->forceFill($payload)->save();
+
+            try {
+                $user->forceFill($payload)->save();
+            } catch (QueryException $e) {
+                throw ValidationException::withMessages([
+                    'promotion' => 'شماره یا ایمیل این کارآموز متعلق به حساب دیگری است. قبل از تأیید، آن را اصلاح کنید.',
+                ]);
+            }
 
             if ($role === 'technician' || $percent > 0 || $salary > 0) {
                 $tech = [
@@ -124,26 +135,91 @@ class InternPromotionService
     private function ensureUser(Intern $intern): User
     {
         if ($intern->user) {
+            $this->assertExclusiveInternAccount($intern, $intern->user);
+
             return $intern->user;
         }
 
         $phone = User::normalizePhone($intern->phone);
-        $existing = $phone ? User::query()->where('phone', $phone)->where('role', 'intern')->first() : null;
+        $existing = $phone ? User::query()->where('phone', $phone)->first() : null;
         if ($existing) {
+            if ($existing->role !== 'intern') {
+                throw ValidationException::withMessages([
+                    'promotion' => 'این شماره موبایل متعلق به حساب دیگری است و نمی‌توان آن را به کارمند ارتقا داد.',
+                ]);
+            }
+            $this->assertExclusiveInternAccount($intern, $existing);
+
             return $existing;
         }
 
-        return User::query()->create([
-            'name' => $intern->name,
-            'email' => $intern->email ?: ('intern'.$intern->id.'@hdd-land.local'),
-            'phone' => $phone,
-            'password' => str()->random(16),
-            'role' => 'intern',
-            'permissions' => Permissions::defaultsForRole('intern'),
-            'can_login_otp' => true,
-            'can_login_password' => false,
-            'is_active' => true,
-        ]);
+        $email = $intern->email ?: ('intern'.$intern->id.'@hdd-land.local');
+        if (User::query()->where('email', $email)->exists()) {
+            if ($intern->email) {
+                throw ValidationException::withMessages([
+                    'promotion' => 'این ایمیل متعلق به حساب دیگری است. قبل از تأیید، ایمیل کارآموز را اصلاح کنید.',
+                ]);
+            }
+            $email = 'intern'.$intern->id.'.'.str()->lower(str()->random(6)).'@hdd-land.local';
+        }
+
+        $this->assertPhoneAvailable($phone, null);
+
+        try {
+            return User::query()->create([
+                'name' => $intern->name,
+                'email' => $email,
+                'phone' => $phone,
+                'password' => str()->random(16),
+                'role' => 'intern',
+                'permissions' => Permissions::defaultsForRole('intern'),
+                'can_login_otp' => true,
+                'can_login_password' => false,
+                'is_active' => true,
+            ]);
+        } catch (QueryException $e) {
+            throw ValidationException::withMessages([
+                'promotion' => 'شماره یا ایمیل این کارآموز متعلق به حساب دیگری است. قبل از تأیید، آن را اصلاح کنید.',
+            ]);
+        }
+    }
+
+    private function assertExclusiveInternAccount(Intern $intern, User $user): void
+    {
+        if ($user->role !== 'intern') {
+            throw ValidationException::withMessages([
+                'promotion' => 'حساب متصل به این کارآموز دیگر کارآموز نیست و ارتقا روی آن انجام نمی‌شود.',
+            ]);
+        }
+
+        $shared = Intern::query()
+            ->where('user_id', $user->id)
+            ->where('id', '!=', $intern->id)
+            ->exists();
+
+        if ($shared) {
+            throw ValidationException::withMessages([
+                'promotion' => 'این حساب ورود به پرونده کارآموز دیگری هم وصل است. ابتدا حساب‌ها را جدا کنید.',
+            ]);
+        }
+    }
+
+    private function assertPhoneAvailable(?string $phone, ?int $ignoreUserId): void
+    {
+        if (! $phone) {
+            return;
+        }
+
+        $taken = User::query()
+            ->where('phone', $phone)
+            ->when($ignoreUserId, fn ($query) => $query->where('id', '!=', $ignoreUserId))
+            ->exists();
+
+        if ($taken) {
+            throw ValidationException::withMessages([
+                'promotion' => 'این شماره موبایل متعلق به حساب دیگری است و نمی‌توان آن را روی کارمند گذاشت.',
+            ]);
+        }
     }
 
     private function assertReady(): void

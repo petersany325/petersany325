@@ -29,22 +29,29 @@
                     <span class="emp-phone" dir="ltr">{{ $intern->phone }}</span>
                 </header>
                 @if($isAdmin)
+                    @php
+                        $reuseOld = (string) old('promotion_intern_id') === (string) $intern->id;
+                        $roleValue = $reuseOld ? old('promotion_role', $intern->promotion_role ?: 'employee') : ($intern->promotion_role ?: 'employee');
+                        $percentValue = $reuseOld ? old('promotion_percent', $intern->promotion_percent ?? 0) : ($intern->promotion_percent ?? 0);
+                        $salaryValue = $reuseOld ? old('promotion_salary', $intern->promotion_salary ?? 0) : ($intern->promotion_salary ?? 0);
+                    @endphp
                     <form method="POST" action="{{ route('interns.promotion.approve', $intern) }}" class="form-grid" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end;margin-top:8px;">
                         @csrf
+                        <input type="hidden" name="promotion_intern_id" value="{{ $intern->id }}">
                         <div>
                             <label>نقش</label>
                             <select name="promotion_role" required>
-                                <option value="employee" @selected(old('promotion_role', $intern->promotion_role ?: 'employee') === 'employee')>کارمند</option>
-                                <option value="technician" @selected(old('promotion_role', $intern->promotion_role) === 'technician')>تعمیرکار</option>
+                                <option value="employee" @selected($roleValue === 'employee')>کارمند</option>
+                                <option value="technician" @selected($roleValue === 'technician')>تعمیرکار</option>
                             </select>
                         </div>
                         <div>
                             <label>درصد کار</label>
-                            <input type="number" name="promotion_percent" min="0" max="100" required value="{{ old('promotion_percent', $intern->promotion_percent ?? 0) }}">
+                            <input type="number" name="promotion_percent" min="0" max="100" required value="{{ $percentValue }}">
                         </div>
                         <div>
                             <label>حقوق ماهانه (تومان)</label>
-                            <input type="number" name="promotion_salary" min="0" required value="{{ old('promotion_salary', $intern->promotion_salary ?? 0) }}">
+                            <input type="number" name="promotion_salary" min="0" required value="{{ $salaryValue }}">
                         </div>
                         <div class="actions" style="margin:0;">
                             <button class="btn btn-primary" type="submit">تأیید مدیر</button>

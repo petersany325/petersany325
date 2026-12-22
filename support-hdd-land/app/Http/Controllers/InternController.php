@@ -94,6 +94,8 @@ class InternController extends Controller
     {
         $data = $this->validated($request, $intern);
 
+        $approved = ($intern->promotion_status ?? 'none') === 'approved';
+
         $intern->update([
             'name' => $data['name'],
             'phone' => User::normalizePhone($data['phone']),
@@ -103,10 +105,12 @@ class InternController extends Controller
             'end_date' => $data['end_date'],
             'department' => $data['department'] ?? null,
             'notes' => $data['notes'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $approved ? false : $request->boolean('is_active', true),
         ]);
 
-        $this->syncPortalUser($request, $intern);
+        if (! $approved) {
+            $this->syncPortalUser($request, $intern);
+        }
 
         return redirect()->route('interns.index')->with('success', 'اطلاعات کارآموز به‌روزرسانی شد.');
     }
@@ -164,7 +168,10 @@ class InternController extends Controller
 
     public function destroy(Intern $intern)
     {
-        if ($intern->user) {
+        $promoted = ($intern->promotion_status ?? 'none') === 'approved'
+            || ($intern->user && $intern->user->role !== 'intern');
+
+        if ($intern->user && ! $promoted) {
             $intern->user->update([
                 'is_active' => false,
                 'can_login_otp' => false,
@@ -190,6 +197,10 @@ class InternController extends Controller
 
     private function syncPortalUser(Request $request, Intern $intern): void
     {
+        if (($intern->promotion_status ?? 'none') === 'approved') {
+            return;
+        }
+
         $enablePortal = $request->boolean('portal_enabled');
         $canOtp = $request->boolean('can_login_otp');
         $canPass = $request->boolean('can_login_password');
@@ -223,10 +234,6 @@ class InternController extends Controller
         $user = $intern->user;
         if (! $user && $phone) {
             $user = User::query()->where('phone', $phone)->first();
-        }
-
-        if (($intern->promotion_status ?? 'none') === 'approved') {
-            return;
         }
 
         $payload = [
