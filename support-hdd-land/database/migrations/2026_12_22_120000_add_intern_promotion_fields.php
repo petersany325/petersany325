@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -52,6 +53,24 @@ return new class extends Migration
             Schema::table('technicians', function (Blueprint $table) {
                 $table->unsignedBigInteger('monthly_salary')->default(0)->after('commission_percent');
             });
+        }
+
+        if (
+            Schema::hasTable('users')
+            && Schema::hasColumn('users', 'work_percent')
+            && Schema::hasTable('technicians')
+        ) {
+            $cards = DB::table('technicians')
+                ->whereNotNull('user_id')
+                ->where('commission_percent', '>', 0)
+                ->get(['user_id', 'commission_percent']);
+
+            foreach ($cards as $card) {
+                DB::table('users')
+                    ->where('id', $card->user_id)
+                    ->where('work_percent', 0)
+                    ->update(['work_percent' => (int) $card->commission_percent]);
+            }
         }
     }
 

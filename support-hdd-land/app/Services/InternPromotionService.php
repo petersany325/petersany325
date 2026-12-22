@@ -87,7 +87,7 @@ class InternPromotionService
                 ]);
             }
 
-            if ($role === 'technician' || $percent > 0 || $salary > 0) {
+            if ($role === 'technician') {
                 $tech = [
                     'user_id' => $user->id,
                     'name' => $user->name,
@@ -99,6 +99,8 @@ class InternPromotionService
                     $tech['monthly_salary'] = $salary;
                 }
                 Technician::query()->updateOrCreate(['user_id' => $user->id], $tech);
+            } elseif ($user->technician) {
+                $user->technician->update(['is_active' => false]);
             }
 
             $intern->forceFill([

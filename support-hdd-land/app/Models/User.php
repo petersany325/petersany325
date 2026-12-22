@@ -39,6 +39,26 @@ class User extends Authenticatable
         return $this->hasOne(Technician::class);
     }
 
+    public function displayedWorkPercent(): int
+    {
+        $own = (int) ($this->work_percent ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+
+        return (int) ($this->technician?->commission_percent ?? 0);
+    }
+
+    public function displayedMonthlySalary(): int
+    {
+        $own = (int) ($this->monthly_salary ?? 0);
+        if ($own > 0) {
+            return $own;
+        }
+
+        return (int) ($this->technician?->monthly_salary ?? 0);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

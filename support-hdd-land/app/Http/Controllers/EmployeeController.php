@@ -106,9 +106,10 @@ class EmployeeController extends Controller
             $payload['password'] = $data['password'];
         }
 
+        $previousRole = $employee->role;
         $employee->update($payload);
         $employee->refresh();
-        $this->syncTechnicianPay($employee, $data);
+        $this->syncTechnicianPay($employee, $data, $previousRole);
 
         return redirect()->route('employees.index')->with('success', 'اطلاعات کارمند به‌روزرسانی شد.');
     }
@@ -260,32 +261,53 @@ class EmployeeController extends Controller
     }
 
     /** @param  array<string, mixed>  $data */
-    private function syncTechnicianPay(User $user, array $data): void
+    private function syncTechnicianPay(User $user, array $data, ?string $previousRole = null): void
     {
-        $percent = array_key_exists('work_percent', $data) && $data['work_percent'] !== null
-            ? (int) $data['work_percent']
-            : (int) ($data['commission_percent'] ?? 0);
-        $salary = (int) ($data['monthly_salary'] ?? 0);
-        $needsCard = $data['role'] === 'technician'
-            || $user->technician
-            || $percent > 0
-            || $salary > 0;
+        $user->load('technician');
+        $existing = $user->technician;
 
-        if (! $needsCard) {
+        if ($data['role'] !== 'technician') {
+            if ($existing?->is_active) {
+                $existing->update(['is_active' => false]);
+            }
+
             return;
         }
+
+        $percent = array_key_exists('work_percent', $data) && $data['work_percent'] !== null
+            ? (int) $data['work_percent']
+            : (int) ($data['commission_percent'] ?? $existing?->commission_percent ?? 0);
+        $salary = (int) ($data['monthly_salary'] ?? $existing?->monthly_salary ?? 0);
+        $specialty = array_key_exists('specialty', $data)
+            ? (($data['specialty'] ?? '') !== '' ? $data['specialty'] : null)
+            : $existing?->specialty;
 
         $tech = [
             'name' => $user->name,
             'phone' => $user->phone,
-            'specialty' => $data['specialty'] ?? $user->technician?->specialty,
+            'specialty' => $specialty,
             'commission_percent' => $percent,
-            'is_active' => (bool) $user->is_active,
         ];
         if (Schema::hasColumn('technicians', 'monthly_salary')) {
             $tech['monthly_salary'] = $salary;
         }
 
-        Technician::updateOrCreate(['user_id' => $user->id], $tech);
+        if (! $existing) {
+            Technician::create($tech + [
+                'user_id' => $user->id,
+                'is_active' => (bool) $user->is_active,
+            ]);
+
+            return;
+        }
+
+        $becameTechnician = $previousRole !== null && $previousRole !== 'technician';
+        if (! $user->is_active) {
+            $tech['is_active'] = false;
+        } elseif ($becameTechnician) {
+            $tech['is_active'] = true;
+        }
+
+        $existing->update($tech);
     }
 }

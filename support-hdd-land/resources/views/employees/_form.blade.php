@@ -68,11 +68,11 @@
         <div class="accept-row accept-row-2">
             <div>
                 <label>درصد کار</label>
-                <input type="number" name="work_percent" min="0" max="100" value="{{ old('work_percent', $employee?->work_percent ?? $employee?->technician?->commission_percent ?? 0) }}">
+                <input type="number" name="work_percent" min="0" max="100" value="{{ old('work_percent', $employee?->displayedWorkPercent() ?? 0) }}">
             </div>
             <div>
                 <label>حقوق ماهانه (تومان)</label>
-                <input type="number" name="monthly_salary" min="0" value="{{ old('monthly_salary', $employee?->monthly_salary ?? $employee?->technician?->monthly_salary ?? 0) }}">
+                <input type="number" name="monthly_salary" min="0" value="{{ old('monthly_salary', $employee?->displayedMonthlySalary() ?? 0) }}">
             </div>
         </div>
     </section>
