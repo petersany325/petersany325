@@ -27,6 +27,7 @@ class InternController extends Controller
 
         return view('interns.index', [
             'interns' => $interns,
+            'promotionReady' => app(InternPromotionService::class)->ready(),
             'stats' => [
                 'total' => $all->count(),
                 'active' => $all->where('is_active', true)->filter(fn ($i) => $i->start_date <= $today && $i->end_date >= $today)->count(),
@@ -83,6 +84,7 @@ class InternController extends Controller
 
         return view('interns.edit', [
             'intern' => $intern,
+            'promotionReady' => app(InternPromotionService::class)->ready(),
             'permissions' => Permissions::INTERN_MANAGEABLE,
             'selected' => $intern->user
                 ? $intern->user->permissionList()

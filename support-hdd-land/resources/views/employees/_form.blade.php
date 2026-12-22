@@ -59,6 +59,25 @@
         </div>
     </section>
 
+    @if($payReady ?? false)
+    <section class="emp-section">
+        <div class="emp-section-head">
+            <h3>درصد کار و حقوق</h3>
+            <p>بعد از ارتقای کارآموز و تأیید مدیر، این دو مقدار روی حساب کارمند فعال می‌شود و اینجا قابل ویرایش است.</p>
+        </div>
+        <div class="accept-row accept-row-2">
+            <div>
+                <label>درصد کار</label>
+                <input type="number" name="work_percent" min="0" max="100" value="{{ old('work_percent', $employee?->work_percent ?? $employee?->technician?->commission_percent ?? 0) }}">
+            </div>
+            <div>
+                <label>حقوق ماهانه (تومان)</label>
+                <input type="number" name="monthly_salary" min="0" value="{{ old('monthly_salary', $employee?->monthly_salary ?? $employee?->technician?->monthly_salary ?? 0) }}">
+            </div>
+        </div>
+    </section>
+    @endif
+
     <section class="emp-section" id="tech-specialty-box" style="{{ $currentRole === 'technician' ? '' : 'display:none' }}">
         <div class="emp-section-head">
             <h3>تخصص و کمیسیون تعمیرکار</h3>
@@ -69,10 +88,12 @@
                 <label>تخصص (هارد، بازیابی، لپ‌تاپ…)</label>
                 <input type="text" name="specialty" value="{{ old('specialty', $employee?->technician?->specialty ?? '') }}" placeholder="مثال: بازیابی اطلاعات هارد">
             </div>
+            @unless($payReady ?? false)
             <div>
                 <label>کمیسیون %</label>
                 <input type="number" name="commission_percent" min="0" max="100" value="{{ old('commission_percent', $employee?->technician?->commission_percent ?? 0) }}">
             </div>
+            @endunless
         </div>
     </section>
 

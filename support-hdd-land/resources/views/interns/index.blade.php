@@ -8,7 +8,7 @@
     <div class="emp-cartable-hero">
         <div>
             <h2>کارتابل کارآموزان</h2>
-            <p class="lead">ثبت‌نام کارآموز، فعال‌سازی پرتال ورود و دسترسی بخش‌ها (دفتر روزانه و …)</p>
+            <p class="lead">ثبت‌نام کارآموز، ارتقا به کارمند بعد از تأیید مدیر، و فعال شدن درصد کار و حقوق</p>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <a class="btn btn-primary" href="{{ route('interns.create') }}">کارآموز جدید</a>
@@ -55,9 +55,24 @@
                     @if($intern->notes)
                         <div style="font-size:11px;margin-top:4px;">{{ \Illuminate\Support\Str::limit($intern->notes, 80) }}</div>
                     @endif
+                    @if(($intern->promotion_status ?? 'none') === 'approved')
+                        <div style="font-size:11px;margin-top:4px;">
+                            درصد کار {{ (int) $intern->promotion_percent }}٪ · حقوق {{ number_format((int) $intern->promotion_salary) }} تومان
+                        </div>
+                    @elseif(($intern->promotion_status ?? 'none') === 'pending')
+                        <div style="font-size:11px;margin-top:4px;">درخواست ارتقا ثبت شده و منتظر تأیید مدیر است. درصد و حقوق هنوز فعال نیست.</div>
+                    @endif
                 </div>
                 <footer class="emp-card-foot">
                     <a class="btn btn-secondary" href="{{ route('interns.edit', $intern) }}">دسترسی / ویرایش</a>
+                    @if(($promotionReady ?? false) && ($intern->promotion_status ?? 'none') !== 'approved' && ($intern->promotion_status ?? 'none') !== 'pending')
+                        <form method="POST" action="{{ route('interns.promotion.request', $intern) }}">
+                            @csrf
+                            <button class="btn btn-primary" type="submit">ارتقا به کارمند</button>
+                        </form>
+                    @elseif(($intern->promotion_status ?? 'none') === 'pending')
+                        <a class="btn btn-primary" href="{{ route('interns.promotions') }}">تأیید مدیر</a>
+                    @endif
                     <form method="POST" action="{{ route('interns.welcome-sms', $intern) }}">
                         @csrf
                         <button class="btn btn-ghost" type="submit">SMS خوش‌آمد</button>

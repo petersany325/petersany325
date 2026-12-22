@@ -9,17 +9,19 @@ use App\Services\NiazpardazSmsService;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
     public function index()
     {
-        $employees = User::query()->orderBy('name')->paginate(20);
+        $employees = User::query()->with('technician')->orderBy('name')->paginate(20);
         $all = User::query()->get(['id', 'is_active', 'can_login_otp', 'can_login_password']);
 
         return view('employees.index', [
             'employees' => $employees,
+            'payReady' => $this->payReady(),
             'stats' => [
                 'total' => $all->count(),
                 'active' => $all->where('is_active', true)->count(),
@@ -34,6 +36,7 @@ class EmployeeController extends Controller
         return view('employees.create', [
             'permissions' => Permissions::ALL,
             'defaults' => Permissions::defaultsForRole('receptionist'),
+            'payReady' => $this->payReady(),
         ]);
     }
 
@@ -53,20 +56,9 @@ class EmployeeController extends Controller
             'can_login_otp' => $request->boolean('can_login_otp'),
             'can_login_password' => $request->boolean('can_login_password'),
             'is_active' => $request->boolean('is_active', true),
-        ]);
+        ] + $this->payPayload($data));
 
-        if ($data['role'] === 'technician') {
-            Technician::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'name' => $user->name,
-                    'phone' => $user->phone,
-                    'specialty' => $data['specialty'] ?? null,
-                    'commission_percent' => (int) ($data['commission_percent'] ?? 0),
-                    'is_active' => true,
-                ]
-            );
-        }
+        $this->syncTechnicianPay($user, $data);
 
         $welcomeOk = true;
         $flash = 'کارمند ثبت شد.';
@@ -89,6 +81,7 @@ class EmployeeController extends Controller
 
         return view('employees.edit', [
             'employee' => $employee,
+            'payReady' => $this->payReady(),
             'permissions' => Permissions::ALL,
             'selected' => $employee->permissionList(),
         ]);
@@ -107,26 +100,15 @@ class EmployeeController extends Controller
             'can_login_otp' => $request->boolean('can_login_otp'),
             'can_login_password' => $request->boolean('can_login_password'),
             'is_active' => $request->boolean('is_active', true),
-        ];
+        ] + $this->payPayload($data);
 
         if (! empty($data['password'])) {
             $payload['password'] = $data['password'];
         }
 
         $employee->update($payload);
-
-        if ($data['role'] === 'technician') {
-            Technician::updateOrCreate(
-                ['user_id' => $employee->id],
-                [
-                    'name' => $employee->name,
-                    'phone' => $employee->phone,
-                    'specialty' => $data['specialty'] ?? null,
-                    'commission_percent' => (int) ($data['commission_percent'] ?? 0),
-                    'is_active' => (bool) $employee->is_active,
-                ]
-            );
-        }
+        $employee->refresh();
+        $this->syncTechnicianPay($employee, $data);
 
         return redirect()->route('employees.index')->with('success', 'اطلاعات کارمند به‌روزرسانی شد.');
     }
@@ -233,6 +215,8 @@ class EmployeeController extends Controller
             'permissions.*' => ['string', Rule::in(array_keys(Permissions::ALL))],
             'specialty' => ['nullable', 'string', 'max:120'],
             'commission_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'work_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'monthly_salary' => ['nullable', 'integer', 'min:0'],
         ], [
             'name.required' => 'نام کامل الزامی است.',
             'email.email' => 'ایمیل معتبر نیست.',
@@ -250,5 +234,58 @@ class EmployeeController extends Controller
         ]);
 
         return $data;
+    }
+
+    private function payReady(): bool
+    {
+        return Schema::hasColumn('users', 'work_percent')
+            && Schema::hasColumn('users', 'monthly_salary');
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function payPayload(array $data): array
+    {
+        if (! $this->payReady()) {
+            return [];
+        }
+
+        $percent = array_key_exists('work_percent', $data) && $data['work_percent'] !== null
+            ? (int) $data['work_percent']
+            : (int) ($data['commission_percent'] ?? 0);
+
+        return [
+            'work_percent' => $percent,
+            'monthly_salary' => (int) ($data['monthly_salary'] ?? 0),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function syncTechnicianPay(User $user, array $data): void
+    {
+        $percent = array_key_exists('work_percent', $data) && $data['work_percent'] !== null
+            ? (int) $data['work_percent']
+            : (int) ($data['commission_percent'] ?? 0);
+        $salary = (int) ($data['monthly_salary'] ?? 0);
+        $needsCard = $data['role'] === 'technician'
+            || $user->technician
+            || $percent > 0
+            || $salary > 0;
+
+        if (! $needsCard) {
+            return;
+        }
+
+        $tech = [
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'specialty' => $data['specialty'] ?? $user->technician?->specialty,
+            'commission_percent' => $percent,
+            'is_active' => (bool) $user->is_active,
+        ];
+        if (Schema::hasColumn('technicians', 'monthly_salary')) {
+            $tech['monthly_salary'] = $salary;
+        }
+
+        Technician::updateOrCreate(['user_id' => $user->id], $tech);
     }
 }
