@@ -12,6 +12,7 @@
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <a class="btn btn-primary" href="{{ route('interns.create') }}">کارآموز جدید</a>
+            <a class="btn btn-secondary" href="{{ route('interns.promotions') }}">ارتقا به کارمند</a>
             <a class="btn btn-ghost" href="{{ route('employees.create') }}">کارمند جدید</a>
             <a class="btn btn-ghost" href="{{ route('staff-sms.templates') }}">متن SMS</a>
         </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Intern;
 use App\Models\SmsLog;
 use App\Models\User;
+use App\Services\InternPromotionService;
 use App\Services\NiazpardazSmsService;
 use App\Support\Permissions;
 use App\Support\StaffSmsTemplates;
@@ -110,6 +111,57 @@ class InternController extends Controller
         return redirect()->route('interns.index')->with('success', 'اطلاعات کارآموز به‌روزرسانی شد.');
     }
 
+    public function promotions(InternPromotionService $promotions)
+    {
+        $interns = $promotions->ready()
+            ? Intern::query()->with('user')->orderByDesc('id')->get()
+            : collect();
+
+        return view('interns.promotions', [
+            'ready' => $promotions->ready(),
+            'pending' => $interns->where('promotion_status', 'pending')->values(),
+            'others' => $interns->where('promotion_status', '!=', 'pending')->values(),
+            'isAdmin' => (bool) auth()->user()?->isAdmin(),
+        ]);
+    }
+
+    public function requestPromotion(Intern $intern, InternPromotionService $promotions)
+    {
+        $promotions->request($intern, auth()->user());
+
+        return back()->with('success', 'درخواست ارتقای '.$intern->name.' ثبت شد. تا تأیید مدیر، نقش کارمند و درصد و حقوق فعال نمی‌شود.');
+    }
+
+    public function approvePromotion(Request $request, Intern $intern, InternPromotionService $promotions)
+    {
+        $data = $request->validate([
+            'promotion_role' => ['required', Rule::in(['employee', 'technician'])],
+            'promotion_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'promotion_salary' => ['required', 'integer', 'min:0'],
+        ], [
+            'promotion_role.required' => 'نقش کارمند را انتخاب کنید.',
+            'promotion_percent.required' => 'درصد کار را وارد کنید.',
+            'promotion_salary.required' => 'حقوق ماهانه را وارد کنید.',
+        ]);
+
+        $promotions->approve(
+            $intern,
+            auth()->user(),
+            $data['promotion_role'],
+            (int) $data['promotion_percent'],
+            (int) $data['promotion_salary']
+        );
+
+        return back()->with('success', $intern->name.' کارمند شد. درصد کار و حقوق فعال شد.');
+    }
+
+    public function rejectPromotion(Intern $intern, InternPromotionService $promotions)
+    {
+        $promotions->reject($intern, auth()->user());
+
+        return back()->with('success', 'درخواست ارتقای '.$intern->name.' رد شد. درصد و حقوق فعال نشد.');
+    }
+
     public function destroy(Intern $intern)
     {
         if ($intern->user) {
@@ -171,6 +223,10 @@ class InternController extends Controller
         $user = $intern->user;
         if (! $user && $phone) {
             $user = User::query()->where('phone', $phone)->first();
+        }
+
+        if (($intern->promotion_status ?? 'none') === 'approved') {
+            return;
         }
 
         $payload = [

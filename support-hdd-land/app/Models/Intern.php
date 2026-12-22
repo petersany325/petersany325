@@ -11,6 +11,9 @@ class Intern extends Model
         'name', 'phone', 'email', 'national_code',
         'start_date', 'end_date', 'department', 'notes',
         'is_active', 'created_by', 'user_id',
+        'promotion_status', 'promotion_role', 'promotion_percent', 'promotion_salary',
+        'promotion_requested_by', 'promotion_requested_at',
+        'promotion_approved_by', 'promotion_approved_at',
     ];
 
     protected function casts(): array
@@ -19,6 +22,8 @@ class Intern extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'is_active' => 'boolean',
+            'promotion_requested_at' => 'datetime',
+            'promotion_approved_at' => 'datetime',
         ];
     }
 
@@ -53,6 +58,12 @@ class Intern extends Model
 
     public function statusLabel(): string
     {
+        if (($this->promotion_status ?? 'none') === 'approved') {
+            return 'ارتقا یافته به کارمند';
+        }
+        if (($this->promotion_status ?? 'none') === 'pending') {
+            return 'منتظر تأیید ارتقا';
+        }
         if (! $this->is_active) {
             return 'غیرفعال';
         }
@@ -65,5 +76,15 @@ class Intern extends Model
         }
 
         return 'در حال کارآموزی';
+    }
+
+    public function promotionLabel(): string
+    {
+        return match ($this->promotion_status ?? 'none') {
+            'pending' => 'در انتظار تأیید مدیر',
+            'approved' => 'تأیید شده',
+            'rejected' => 'رد شده',
+            default => 'بدون درخواست',
+        };
     }
 }

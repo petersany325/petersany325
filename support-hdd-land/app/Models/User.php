@@ -13,6 +13,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'name', 'email', 'phone', 'password', 'role', 'is_active',
+    'work_percent', 'monthly_salary',
     'permissions', 'can_login_otp', 'can_login_password',
 ])]
 #[Hidden(['password', 'remember_token'])]
