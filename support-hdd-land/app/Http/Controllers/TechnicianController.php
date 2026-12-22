@@ -89,9 +89,10 @@ class TechnicianController extends Controller
         ]);
 
         if ($technician->user_id && Schema::hasColumn('users', 'work_percent')) {
-            User::query()->where('id', $technician->user_id)->update([
-                'work_percent' => $commission,
-            ]);
+            User::query()
+                ->where('id', $technician->user_id)
+                ->where('role', 'technician')
+                ->update(['work_percent' => $commission]);
         }
 
         return redirect()->route('technicians.index')->with('success', 'اطلاعات تعمیرکار به‌روزرسانی شد.');

@@ -46,7 +46,11 @@ class User extends Authenticatable
             return $own;
         }
 
-        return (int) ($this->technician?->commission_percent ?? 0);
+        if ($this->role === 'technician') {
+            return (int) ($this->technician?->commission_percent ?? 0);
+        }
+
+        return $own;
     }
 
     public function displayedMonthlySalary(): int
@@ -56,7 +60,11 @@ class User extends Authenticatable
             return $own;
         }
 
-        return (int) ($this->technician?->monthly_salary ?? 0);
+        if ($this->role === 'technician') {
+            return (int) ($this->technician?->monthly_salary ?? 0);
+        }
+
+        return $own;
     }
 
     public function isAdmin(): bool

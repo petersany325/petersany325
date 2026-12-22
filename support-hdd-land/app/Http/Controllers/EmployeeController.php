@@ -107,9 +107,10 @@ class EmployeeController extends Controller
         }
 
         $previousRole = $employee->role;
+        $previousActive = (bool) $employee->is_active;
         $employee->update($payload);
         $employee->refresh();
-        $this->syncTechnicianPay($employee, $data, $previousRole);
+        $this->syncTechnicianPay($employee, $data, $previousRole, $previousActive);
 
         return redirect()->route('employees.index')->with('success', 'اطلاعات کارمند به‌روزرسانی شد.');
     }
@@ -261,7 +262,7 @@ class EmployeeController extends Controller
     }
 
     /** @param  array<string, mixed>  $data */
-    private function syncTechnicianPay(User $user, array $data, ?string $previousRole = null): void
+    private function syncTechnicianPay(User $user, array $data, ?string $previousRole = null, ?bool $previousActive = null): void
     {
         $user->load('technician');
         $existing = $user->technician;
@@ -302,9 +303,10 @@ class EmployeeController extends Controller
         }
 
         $becameTechnician = $previousRole !== null && $previousRole !== 'technician';
+        $accountReactivated = $previousActive === false && $user->is_active;
         if (! $user->is_active) {
             $tech['is_active'] = false;
-        } elseif ($becameTechnician) {
+        } elseif ($becameTechnician || $accountReactivated) {
             $tech['is_active'] = true;
         }
 

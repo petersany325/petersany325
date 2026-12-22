@@ -61,13 +61,16 @@ return new class extends Migration
             && Schema::hasTable('technicians')
         ) {
             $cards = DB::table('technicians')
-                ->whereNotNull('user_id')
-                ->where('commission_percent', '>', 0)
-                ->get(['user_id', 'commission_percent']);
+                ->join('users', 'users.id', '=', 'technicians.user_id')
+                ->where('technicians.is_active', true)
+                ->where('users.role', 'technician')
+                ->where('technicians.commission_percent', '>', 0)
+                ->get(['technicians.user_id', 'technicians.commission_percent']);
 
             foreach ($cards as $card) {
                 DB::table('users')
                     ->where('id', $card->user_id)
+                    ->where('role', 'technician')
                     ->where('work_percent', 0)
                     ->update(['work_percent' => (int) $card->commission_percent]);
             }
