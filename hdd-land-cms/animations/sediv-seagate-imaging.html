@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeDiv Disk Image — Seagate</title>
+<style>
+:root{--navy:#07111f;--panel:#0b1a2c;--ink:#e8eef6;--muted:#8aa0b8;--red:#d40012;--blue:#006cff;--green:#1a8b55;--amber:#f59e0b;--line:#243a52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--ink);font-family:Inter,Arial,sans-serif}
+.lab{max-width:1200px;margin:0 auto;padding:22px 24px 16px;background:
+  linear-gradient(#0c1a2c 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,#0c1a2c 1px,transparent 1px) 0 0/28px 28px,
+  var(--navy)}
+.kicker{color:var(--muted);font-size:12px;margin:0}
+h1{margin:6px 0 18px;font-size:22px}
+.row{display:grid;grid-template-columns:minmax(280px,1fr) 1.15fr;gap:18px}
+.drive,.console{border:1px solid var(--line);border-radius:16px;background:#0d1b2c}
+.drive{padding:0;overflow:hidden;min-height:360px;position:relative}
+.drive-top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#0a1016}
+.drive-top strong{display:block}
+.drive-top small{color:var(--muted);font-size:11px}
+.led{width:14px;height:14px;border-radius:50%;background:var(--green);animation:blink 1s infinite}
+.well{position:relative;height:300px}
+.platter{position:absolute;left:50%;top:54%;width:320px;height:224px;margin:-112px 0 0 -160px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#d4dbe3 0 12%,#9aa7b4 13% 14%,#c5ced7 15% 62%,#6f7c89 63% 70%,#c5ced7 71%);
+  animation:spin 4.2s linear infinite;box-shadow:0 0 0 8px #1c242e}
+.arm{position:absolute;left:18%;top:58%;width:210px;height:8px;background:linear-gradient(#f4f7fa,#b7c0c9);border-radius:4px;transform-origin:8px 50%;
+  animation:seek 5s ease-in-out infinite}
+.arm:before{content:"";position:absolute;left:-10px;top:-10px;width:28px;height:28px;border-radius:50%;background:#3a4250;border:2px solid #c5ccd4}
+.arm:after{content:"";position:absolute;right:-6px;top:-4px;width:16px;height:16px;border-radius:3px;background:var(--blue);box-shadow:0 0 16px #006cff88;animation:head 5s ease-in-out infinite}
+.console{padding:0 0 14px}
+.ctop{display:flex;align-items:center;gap:8px;padding:14px 18px;background:#091626;border-radius:16px 16px 0 0;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%}
+.job{padding:16px 20px 8px}
+.job b{display:block;font-size:18px;color:var(--blue);animation:status 5s steps(1) infinite}
+.bar{margin:12px 20px;height:16px;border-radius:8px;background:#08141c;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;width:0;background:var(--blue);animation:fill 5s linear infinite}
+.meta,.smart,.log{padding:0 20px;color:var(--muted);font-size:12px;line-height:1.7}
+.map{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;padding:10px 20px}
+.map span{height:12px;border-radius:2px;background:#122030;animation:cell 5s linear infinite}
+.foot{margin-top:14px;padding:10px 8px 0;border-top:1px solid #152436;color:var(--muted);font-size:11px;display:flex;justify-content:space-between}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes seek{0%,12%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}58%{transform:rotate(16deg)}100%{transform:rotate(42deg)}}
+@keyframes head{0%,41%{background:var(--blue);box-shadow:0 0 16px #006cff88}42%,58%{background:var(--amber);box-shadow:0 0 16px #f59e0b}59%,100%{background:var(--blue)}}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.25}}
+@keyframes fill{0%,12%{width:0;background:var(--blue)}42%{width:50%;background:var(--blue)}50%{width:50%;background:var(--amber)}88%,100%{width:100%;background:var(--green)}}
+@keyframes status{0%,12%{color:var(--muted)}13%,41%{color:var(--blue)}42%,58%{color:var(--amber)}88%,100%{color:var(--green)}}
+@keyframes cell{0%{background:#122030}100%{background:var(--blue)}}
+.map span:nth-child(n){animation-delay:calc(var(--i,0)*.028s)}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<section class="lab">
+  <p class="kicker">HDD LAND · Professional imaging lab</p>
+  <h1>Creating a safe sector-by-sector image with SeDiv</h1>
+  <div class="row">
+    <article class="drive">
+      <div class="drive-top">
+        <div><strong>SEAGATE</strong><small>ST4000NM0035 · 4TB · SAS/SATA</small></div>
+        <span class="led" aria-hidden="true"></span>
+      </div>
+      <div class="well"><div class="platter"></div><div class="arm"></div></div>
+    </article>
+    <article class="console">
+      <div class="ctop"><span class="dot" style="background:var(--red)"></span><span class="dot" style="background:var(--amber)"></span><span class="dot" style="background:var(--green)"></span>
+        SeDiv Disk Image — Seagate Edition</div>
+      <div class="job"><small>Job</small><b>SECTOR-BY-SECTOR IMAGING</b></div>
+      <div class="bar"><i></i></div>
+      <p class="meta">Source /dev/sg1 · Destination Seagate_ST4000.img · Resume ON</p>
+      <div class="map">
+        <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span><span style="--i:12"></span><span style="--i:13"></span><span style="--i:14"></span><span style="--i:15"></span><span style="--i:16"></span><span style="--i:17"></span><span style="--i:18"></span><span style="--i:19"></span><span style="--i:20"></span><span style="--i:21"></span><span style="--i:22"></span><span style="--i:23"></span><span style="--i:24"></span><span style="--i:25"></span><span style="--i:26"></span><span style="--i:27"></span><span style="--i:28"></span><span style="--i:29"></span><span style="--i:30"></span><span style="--i:31"></span><span style="--i:32"></span><span style="--i:33"></span><span style="--i:34"></span><span style="--i:35"></span><span style="--i:36"></span><span style="--i:37"></span><span style="--i:38"></span><span style="--i:39"></span><span style="--i:40"></span><span style="--i:41"></span><span style="--i:42"></span><span style="--i:43"></span><span style="--i:44"></span><span style="--i:45"></span><span style="--i:46"></span><span style="--i:47"></span><span style="--i:48"></span><span style="--i:49"></span><span style="--i:50"></span><span style="--i:51"></span><span style="--i:52"></span><span style="--i:53"></span><span style="--i:54"></span><span style="--i:55"></span><span style="--i:56"></span><span style="--i:57"></span><span style="--i:58"></span><span style="--i:59"></span><span style="--i:60"></span><span style="--i:61"></span><span style="--i:62"></span><span style="--i:63"></span><span style="--i:64"></span><span style="--i:65"></span><span style="--i:66"></span><span style="--i:67"></span><span style="--i:68"></span><span style="--i:69"></span>
+      </div>
+      <p class="smart">SMART Temp · Reallocated · Health watch during imaging</p>
+      <p class="log">Adaptive read · skip-weak · reverse-pass · bad-sector retry</p>
+    </article>
+  </div>
+  <div class="foot"><span>Reduce stress on failing Seagate drives · SMART watch · resume-safe imaging</span><span style="color:var(--red)">SeDiv Disk Image | Seagate</span></div>
+</section>
+</body>
+</html>
