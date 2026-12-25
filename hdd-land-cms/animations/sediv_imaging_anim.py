@@ -10,6 +10,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 1200, 520
 FRAMES = 60
 FPS = 12
+PLATTER_TURNS = 2
+TOTAL_LBA = 7_814_037_168
+IMAGE_GB = int(round(TOTAL_LBA * 512 / 1_000_000_000))
 OUT = Path("/tmp/sediv-frames")
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -73,7 +76,7 @@ def draw_drive(img, t, progress):
     # top label strip
     d.rectangle((48, 86, 500, 132), fill=(12, 16, 22))
     d.text((64, 96), "SEAGATE", font=font_b, fill=INK)
-    d.text((64, 116), "ST4000NM0035  ·  4TB  ·  SAS/SATA", font=font_tiny, fill=MUTED)
+    d.text((64, 116), "ST4000NM0035  ·  4TB  ·  SATA 6Gb/s", font=font_tiny, fill=MUTED)
     # activity LED
     led_on = (t * 18) % 1 < (0.55 if not bad_window(t) else 0.22)
     led = GREEN if progress < 1 and not bad_window(t) else (AMBER if bad_window(t) else GREEN)
@@ -88,7 +91,7 @@ def draw_drive(img, t, progress):
     platter = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     pd = ImageDraw.Draw(platter)
     pd.ellipse((cx - rx + 8, cy - ry + 6, cx + rx - 8, cy + ry - 6), fill=PLATTER)
-    angle = t * 360 * 2.2
+    angle = t * 360 * PLATTER_TURNS
     for i in range(9):
         rr = rx - 18 - i * 14
         if rr < 28:
@@ -173,7 +176,7 @@ def draw_panel(img, t, progress):
         col = GREEN if progress >= 1 else (AMBER if bad_window(t) else BLUE)
         rounded(d, (bx0 + 2, by0 + 2, fill_x, by1 - 2), 6, col)
 
-    lba = int(progress * 7_814_037_168)
+    lba = int(progress * TOTAL_LBA)
     speed = 168 if not bad_window(t) else 12
     if t < 0.12:
         speed = 0
@@ -223,7 +226,7 @@ def draw_panel(img, t, progress):
     if bad_window(t):
         logs.append("Retry LBA 0x1A83C400  ·  4/8  ·  recovered")
     elif progress >= 1:
-        logs.append("Checksum OK  ·  3,814 GB imaged  ·  96 weak sectors mapped")
+        logs.append(f"Checksum OK  ·  {IMAGE_GB:,} GB imaged  ·  96 weak sectors mapped")
     else:
         logs.append("Head map loaded  ·  minimizing seek stress")
     for i, line in enumerate(logs[-4:]):
