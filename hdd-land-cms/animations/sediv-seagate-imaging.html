@@ -22,13 +22,13 @@ h1{margin:6px 0 18px;font-size:22px}
 .drive-top small{color:var(--muted);font-size:11px}
 .led{width:14px;height:14px;border-radius:50%;background:var(--green);animation:blink 1s infinite}
 .well{position:relative;height:300px}
-.platter{position:absolute;left:50%;top:54%;width:320px;height:224px;margin:-112px 0 0 -160px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 8px #1c242e;background:#c5ced7}
+.platter{position:absolute;left:50%;top:54%;z-index:0;width:320px;height:224px;margin:-112px 0 0 -160px;border-radius:50%;overflow:hidden;isolation:isolate;box-shadow:0 0 0 8px #1c242e;background:#c5ced7}
 .platter-disk{position:absolute;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;
   background:repeating-conic-gradient(from 0deg,#d4dbe3 0 8deg,#9aa7b4 8deg 10deg,#c5ced7 10deg 18deg);
   animation:spin 2.5s linear infinite}
-.platter:after{content:"";position:absolute;left:50%;top:50%;z-index:2;width:48px;height:34px;margin:-17px 0 0 -24px;border-radius:50%;
+.platter:after{content:"";position:absolute;left:50%;top:50%;width:48px;height:34px;margin:-17px 0 0 -24px;border-radius:50%;
   background:radial-gradient(circle at 50% 45%,#eef2f6 0 38%,#9aa7b4 62%,#5b6570 100%);box-shadow:0 0 0 2px #6f7c89}
-.arm{position:absolute;left:18%;top:58%;width:210px;height:8px;background:linear-gradient(#f4f7fa,#b7c0c9);border-radius:4px;transform-origin:8px 50%;
+.arm{position:absolute;left:18%;top:58%;z-index:1;width:210px;height:8px;background:linear-gradient(#f4f7fa,#b7c0c9);border-radius:4px;transform-origin:8px 50%;
   animation:seek 5s ease-in-out infinite}
 .arm:before{content:"";position:absolute;left:-10px;top:-10px;width:28px;height:28px;border-radius:50%;background:#3a4250;border:2px solid #c5ccd4}
 .arm:after{content:"";position:absolute;right:-6px;top:-4px;width:16px;height:16px;border-radius:3px;background:var(--blue);box-shadow:0 0 16px #006cff88;animation:head 5s linear infinite}
