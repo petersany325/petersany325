@@ -128,6 +128,23 @@ class Reception extends Model
      * Destination shop may return device to origin partner only after:
      * repair finished (ready/unrepairable), cost decided, accounting settled, desk custody.
      */
+    public function scopeVisibleInCustomerPortal($query)
+    {
+        return $query->where(function ($inner) {
+            $inner->whereNull('partner_flow')
+                ->orWhere('partner_flow', '!=', self::PARTNER_FLOW_INBOUND)
+                ->orWhere(function ($inbound) {
+                    $inbound->where('partner_flow', self::PARTNER_FLOW_INBOUND)
+                        ->where('partner_approval_status', '!=', 'pending');
+                });
+        });
+    }
+
+    public function isHiddenFromCustomerPortal(): bool
+    {
+        return $this->isPartnerInbound() && $this->partner_approval_status === 'pending';
+    }
+
     public function canRetryPartnerReturnNotify(): bool
     {
         if (! $this->isPartnerInbound()

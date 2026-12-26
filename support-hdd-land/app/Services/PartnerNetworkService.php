@@ -213,7 +213,7 @@ class PartnerNetworkService
                 'origin_receipt_no' => $reception->receipt_no,
                 'origin_ticket_no' => $reception->ticket_no,
                 'status' => NetworkReferral::STATUS_PENDING,
-                'payload' => $payload,
+                'payload' => $this->withAuthenticatedSender($payload, $this->selfDomain(), $this->hubOrgName(), $this->hubAddress()),
             ]);
             $uuid = $row->uuid;
         } else {
@@ -276,26 +276,22 @@ class PartnerNetworkService
                 continue;
             }
             $payload = is_array($item['payload'] ?? null) ? $item['payload'] : [];
-            $from = is_array($payload['from_shop'] ?? null) ? $payload['from_shop'] : [];
-            $partner = $this->upsertPartnerFromShop($from, $item);
+            $partner = $this->upsertPartnerFromShop($item);
             $custData = is_array($payload['customer'] ?? null) ? $payload['customer'] : [];
             $device = is_array($payload['device'] ?? null) ? $payload['device'] : [];
             $origin = is_array($payload['origin'] ?? null) ? $payload['origin'] : [];
 
-            $phone = trim((string) ($custData['phone'] ?? ''));
-            $customer = $phone !== '' ? Customer::findByPhone($phone) : null;
-            if (! $customer) {
-                $customer = Customer::query()->create([
-                    'name' => trim((string) ($custData['name'] ?? '')) ?: 'مشتری ارجاع شبکه',
-                    'phone' => $phone !== '' ? $phone : ('net-'.$uuid),
-                    'alias' => $custData['alias'] ?? null,
-                    'gender' => $custData['gender'] ?? null,
-                    'national_code' => $custData['national_code'] ?? null,
-                    'job' => $custData['job'] ?? null,
-                    'address' => $custData['address'] ?? null,
-                    'notes' => trim((string) ($custData['notes'] ?? '')."\n".'ارجاع شبکه از '.$partner->displayName()),
-                ]);
-            }
+            // Keep the claimed end-customer off the live customer record until the secretary approves.
+            $customer = Customer::query()->create([
+                'name' => trim((string) ($custData['name'] ?? '')) ?: 'مشتری ارجاع شبکه',
+                'phone' => $this->holdingCustomerPhone($uuid),
+                'alias' => $custData['alias'] ?? null,
+                'gender' => $custData['gender'] ?? null,
+                'national_code' => $custData['national_code'] ?? null,
+                'job' => $custData['job'] ?? null,
+                'address' => $custData['address'] ?? null,
+                'notes' => trim((string) ($custData['notes'] ?? '')."\n".'ارجاع شبکه از '.$partner->displayName()),
+            ]);
 
             $peerReceipt = trim((string) ($origin['receipt_no'] ?? ($item['origin_receipt_no'] ?? '')));
             $localReceipt = Reception::nextReceiptNo();
@@ -387,9 +383,12 @@ class PartnerNetworkService
             }
         }
 
+        $customer = $this->resolveInboundCustomer($reception);
+
         // On confirm: finalize primary ops receipt for this shop and enter repair cycle.
         $reception->update([
             'receipt_no' => $local,
+            'customer_id' => $customer->id,
             'partner_peer_receipt_no' => $peer,
             'partner_receipt_role' => Reception::PARTNER_ROLE_PRIMARY,
             'partner_approval_status' => 'approved',
@@ -1102,13 +1101,12 @@ class PartnerNetworkService
     }
 
     /**
-     * @param  array<string, mixed>  $from
      * @param  array<string, mixed>  $item
      */
-    private function upsertPartnerFromShop(array $from, array $item): Partner
+    private function upsertPartnerFromShop(array $item): Partner
     {
-        $domain = ProductLicense::normalizeDomain((string) ($from['domain'] ?? $item['from_domain'] ?? ''));
-        $name = trim((string) ($from['org_name'] ?? $from['name'] ?? $item['from_shop_name'] ?? '')) ?: ($domain !== '' ? $domain : 'همکار شبکه');
+        $domain = ProductLicense::normalizeDomain((string) ($item['from_domain'] ?? ''));
+        $name = trim((string) ($item['from_shop_name'] ?? '')) ?: ($domain !== '' ? $domain : 'همکار شبکه');
 
         $partner = null;
         if ($domain !== '') {
@@ -1127,8 +1125,7 @@ class PartnerNetworkService
             'name' => $name,
             'org_name' => $name,
             'shop_name' => $name,
-            'address' => trim((string) ($from['address'] ?? '')) ?: null,
-            'domain' => $domain !== '' ? $domain : null,
+            'domain' => $domain !== '' ? $domain : $partner->domain,
             'license_key' => null,
             'code' => $domain !== '' ? $domain : $name,
             'source' => 'license',
@@ -1140,5 +1137,56 @@ class PartnerNetworkService
         $partner->ensureCustomer();
 
         return $partner;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function withAuthenticatedSender(array $payload, string $domain, string $name, ?string $address): array
+    {
+        $payload['from_shop'] = [
+            'name' => $name,
+            'org_name' => $name,
+            'address' => $address,
+            'domain' => $domain,
+        ];
+
+        return $payload;
+    }
+
+    private function holdingCustomerPhone(string $uuid): string
+    {
+        return 'net'.substr(hash('sha256', $uuid), 0, 17);
+    }
+
+    private function resolveInboundCustomer(Reception $reception): Customer
+    {
+        $payload = is_array($reception->partner_payload) ? $reception->partner_payload : [];
+        $custData = is_array($payload['customer'] ?? null) ? $payload['customer'] : [];
+        $phone = trim((string) ($custData['phone'] ?? ''));
+        $customer = $phone !== '' ? Customer::findByPhone($phone) : null;
+        if ($customer && ! str_starts_with((string) $customer->phone, 'net')) {
+            return $customer;
+        }
+
+        $holding = $reception->customer;
+        if ($holding && str_starts_with((string) $holding->phone, 'net')) {
+            $holding->update([
+                'name' => trim((string) ($custData['name'] ?? '')) ?: $holding->name,
+                'phone' => $phone !== '' ? $phone : $holding->phone,
+                'alias' => $custData['alias'] ?? $holding->alias,
+                'address' => $custData['address'] ?? $holding->address,
+            ]);
+
+            return $holding->fresh();
+        }
+
+        return Customer::query()->create([
+            'name' => trim((string) ($custData['name'] ?? '')) ?: 'مشتری ارجاع شبکه',
+            'phone' => $phone !== '' ? $phone : $this->holdingCustomerPhone((string) ($reception->partner_network_ref ?: uniqid())),
+            'alias' => $custData['alias'] ?? null,
+            'address' => $custData['address'] ?? null,
+        ]);
     }
 }

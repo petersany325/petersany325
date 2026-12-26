@@ -93,6 +93,13 @@ class LicenseNetworkApiController extends Controller
             return response()->json(['ok' => false, 'message' => 'نمی‌توانید به خودتان ارجاع دهید.'], 422);
         }
 
+        $payload['from_shop'] = [
+            'name' => $from->networkDisplayName(),
+            'org_name' => $from->networkDisplayName(),
+            'address' => $from->address,
+            'domain' => $from->domain,
+        ];
+
         $row = NetworkReferral::query()->create([
             'from_license_id' => $from->id,
             'to_license_id' => $to->id,
