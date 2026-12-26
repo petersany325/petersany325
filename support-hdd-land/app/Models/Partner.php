@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Partner extends Model
 {
@@ -56,22 +58,41 @@ class Partner extends Model
             $this->save();
         }
 
-        $dedicatedPhone = 'partner-'.$this->id;
-        $existing = $this->customer_id ? Customer::query()->find($this->customer_id) : null;
-        if ($existing && (string) $existing->phone === $dedicatedPhone) {
-            if ($existing->name !== $this->displayName()) {
-                $existing->update(['name' => $this->displayName()]);
-            }
+        $customer = DB::transaction(function () {
+            $locked = static::query()->whereKey($this->id)->lockForUpdate()->first() ?? $this;
 
-            return $existing;
+            return $locked->resolveAccountingCustomer();
+        });
+
+        $this->refresh();
+
+        return $customer;
+    }
+
+    private function resolveAccountingCustomer(): Customer
+    {
+        $dedicatedPhone = 'partner-'.$this->id;
+        $existing = $this->customer_id
+            ? Customer::withTrashed()->find($this->customer_id)
+            : null;
+
+        if ($existing && $this->isDedicatedAccountingCustomer($existing, $dedicatedPhone)) {
+            return $this->keepDedicatedCustomer($existing);
         }
 
-        $customer = Customer::query()->where('phone', $dedicatedPhone)->first();
-        if (! $customer) {
+        $customer = Customer::withTrashed()
+            ->where('phone', $dedicatedPhone)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        if ($customer) {
+            $customer = $this->keepDedicatedCustomer($customer);
+        } else {
             $customer = Customer::query()->create([
                 'name' => $this->displayName(),
                 'phone' => $dedicatedPhone,
-                'notes' => 'همکار لایسنس‌دار — '.$this->displayName().($this->domain ? ' @ '.$this->domain : ''),
+                'notes' => $this->accountingCustomerNotes(),
             ]);
         }
 
@@ -80,13 +101,79 @@ class Partner extends Model
         $this->save();
 
         if ($previousId && (int) $previousId !== (int) $customer->id) {
-            Reception::query()
-                ->where('partner_id', $this->id)
-                ->where('partner_receipt_role', Reception::PARTNER_ROLE_SECONDARY)
-                ->where('customer_id', $previousId)
-                ->update(['customer_id' => $customer->id]);
+            $this->rebindSecondaryReceipts((int) $previousId, (int) $customer->id);
         }
 
         return $customer;
+    }
+
+    private function isDedicatedAccountingCustomer(Customer $customer, string $dedicatedPhone): bool
+    {
+        if ((string) $customer->phone === $dedicatedPhone) {
+            return true;
+        }
+
+        return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار');
+    }
+
+    private function keepDedicatedCustomer(Customer $customer): Customer
+    {
+        if ($customer->trashed()) {
+            $customer->restore();
+        }
+
+        if ($customer->name !== $this->displayName()) {
+            $customer->update(['name' => $this->displayName()]);
+        }
+
+        if ((int) $this->customer_id !== (int) $customer->id) {
+            $this->customer_id = $customer->id;
+            $this->save();
+        }
+
+        return $customer;
+    }
+
+    private function accountingCustomerNotes(): string
+    {
+        return 'همکار لایسنس‌دار — '.$this->displayName().($this->domain ? ' @ '.$this->domain : '');
+    }
+
+    private function rebindSecondaryReceipts(int $fromCustomerId, int $toCustomerId): void
+    {
+        $receptionIds = Reception::withTrashed()
+            ->where('partner_id', $this->id)
+            ->where('partner_receipt_role', Reception::PARTNER_ROLE_SECONDARY)
+            ->where('customer_id', $fromCustomerId)
+            ->pluck('id');
+
+        if ($receptionIds->isEmpty()) {
+            return;
+        }
+
+        Reception::withTrashed()
+            ->whereIn('id', $receptionIds)
+            ->update(['customer_id' => $toCustomerId]);
+
+        $related = [
+            'payments' => Payment::class,
+            'payment_receipts' => PaymentReceipt::class,
+            'cost_approvals' => CostApproval::class,
+            'customer_messages' => CustomerMessage::class,
+            'journal_entries' => JournalEntry::class,
+            'gateway_transactions' => GatewayTransaction::class,
+            'sms_logs' => SmsLog::class,
+        ];
+
+        foreach ($related as $table => $model) {
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'customer_id') || ! Schema::hasColumn($table, 'reception_id')) {
+                continue;
+            }
+
+            $model::query()
+                ->whereIn('reception_id', $receptionIds)
+                ->where('customer_id', $fromCustomerId)
+                ->update(['customer_id' => $toCustomerId]);
+        }
     }
 }
