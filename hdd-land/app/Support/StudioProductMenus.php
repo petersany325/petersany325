@@ -37,9 +37,6 @@ class StudioProductMenus
             }
         }
         foreach (StudioSiteContent::guideLinks() as $guide) {
-            if (($guide['url'] ?? '') === '/computer-accounting/data-migration') {
-                continue;
-            }
             $accKids[] = ['label' => $guide['label'], 'url' => $guide['url']];
         }
         $accKids[] = ['label' => 'همه حسابداری‌های کامپیوتر', 'url' => '/computer-accounting'];
@@ -108,6 +105,11 @@ class StudioProductMenus
                     'label' => (string) $row['title'],
                     'url' => '/computer-accounting/'.$row['slug'],
                 ];
+            }
+        }
+        if (class_exists(StudioSiteContent::class)) {
+            foreach (StudioSiteContent::guideLinks() as $guide) {
+                $acc[] = ['label' => $guide['label'], 'url' => $guide['url']];
             }
         }
         $med = [];
