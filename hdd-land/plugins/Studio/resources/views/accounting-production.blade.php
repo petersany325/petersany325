@@ -31,8 +31,8 @@
       <span>تولیدی</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ تولیدی</p>
-    <h1>نرم‌افزار حسابداری تولیدی؛ از فرمول ساخت تا بهای تمام‌شدهٔ هر واحد</h1>
-    <p class="ag-lead ag-lead--wide">فرمول ساخت (BOM) هر محصول را یک بار تعریف کنید. با هر دستور تولید، مواد از انبار خارج می‌شود، دستمزد و سربار جذب می‌شود و محصول با بهای تمام‌شدهٔ واقعی وارد انبار می‌شود. سندهای حسابداری هم خودکار ثبت می‌شوند. باسکول، سری ساخت و تاریخ انقضا، حقوق و دستمزد، دارایی ثابت و سامانهٔ مؤدیان هم در همین برنامه است.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('manufacturing')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('manufacturing')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('manufacturing')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ تولیدی<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -146,6 +146,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'manufacturing'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

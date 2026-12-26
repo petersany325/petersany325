@@ -42,6 +42,12 @@ Route::post('/computer-accounting/cart/add', [StudioCartController::class, 'add'
 Route::post('/computer-accounting/cart/remove', [StudioCartController::class, 'remove'])->name('studio.cart.remove');
 Route::get('/computer-accounting/cart', [StudioCartController::class, 'show'])->name('studio.cart');
 Route::get('/computer-accounting/m/{slug}', [StudioController::class, 'computerAccountingItem'])->name('studio.computer.item');
+Route::get('/computer-accounting/web', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'web')->name('studio.computer.web');
+Route::get('/computer-accounting/network', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'network')->name('studio.computer.network');
+Route::get('/computer-accounting/compare', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'compare')->name('studio.computer.compare');
+Route::get('/computer-accounting/web-vs-desktop', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'web-vs-desktop')->name('studio.computer.webvs');
+Route::get('/computer-accounting/android', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'android')->name('studio.computer.android');
+Route::get('/computer-accounting/faq', [StudioController::class, 'computerAccountingGuide'])->defaults('guide', 'faq')->name('studio.computer.faq');
 Route::get('/computer-accounting/{slug}', [StudioController::class, 'computerAccountingType'])->name('studio.computer.type');
 Route::get('/projects', [StudioController::class, 'projects'])->name('studio.projects');
 Route::get('/receipt-software', [StudioController::class, 'receiptSoftware'])->name('studio.receipt');

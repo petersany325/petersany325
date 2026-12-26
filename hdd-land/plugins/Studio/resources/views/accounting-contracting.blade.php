@@ -30,8 +30,8 @@
       <span>پیمانکاری</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ پیمانکاری</p>
-    <h1>نرم‌افزار حسابداری پیمانکاری؛ صورت وضعیت، کسور و سود هر پروژه</h1>
-    <p class="ag-lead ag-lead--wide">پروژه را روی قرارداد کارفرما تعریف کنید. هزینه‌ها و کار در جریان را ثبت کنید و صورت وضعیت کارفرما و پیمانکار جزء را با کسور حسن انجام کار و بیمه بزنید. درآمد به روش درصد پیشرفت شناسایی می‌شود و برای قرارداد زیان‌ده ذخیره کنار گذاشته می‌شود. حقوق و دستمزد، انبار مصالح، دارایی ثابت و سامانهٔ مؤدیان هم در همین برنامه است.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('contracting')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('contracting')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('contracting')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ پیمانکاری<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -143,6 +143,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'contracting'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

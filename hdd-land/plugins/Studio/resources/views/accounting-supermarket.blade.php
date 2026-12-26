@@ -25,8 +25,8 @@
       <span>سوپرمارکت</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ سوپرمارکت</p>
-    <h1>نرم‌افزار حسابداری سوپرمارکت؛ صندوق سریع، حتی بدون شبکه</h1>
-    <p class="ag-lead ag-lead--wide">فروش با بارکد و ترازو، نمایشگر مشتری و کشوی پول، باشگاه مشتریان و امتیاز، شیفت و گزارش Z صندوق‌دار، موجودی لحظه‌ای و حسابداری کامل؛ اگر شبکه قطع شود، صندوق فروش را ادامه می‌دهد.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('supermarket')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('supermarket')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('supermarket')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی صندوق سوپرمارکت<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -130,6 +130,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'supermarket'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

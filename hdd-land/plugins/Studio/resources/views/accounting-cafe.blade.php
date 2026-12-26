@@ -30,8 +30,8 @@
       <span>کافی‌شاپ</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ کافی‌شاپ</p>
-    <h1>نرم‌افزار کافی‌شاپ؛ سفارش سریع پیشخوان، بار و حساب هر فنجان</h1>
-    <p class="ag-lead ag-lead--wide">سفارش لمسی پشت پیشخوان، با اندازه‌های کوچک، متوسط و بزرگ و افزودنی‌هایی مثل شات اضافه، شیر جو دوسر یا بدون شکر. صف بار با هشدار تأخیر، منوی QR، بستن صندوق هر شیفت و کسر خودکار قهوه و شیر از انبار، با حسابداری کامل و سامانهٔ مؤدیان.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('cafe')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('cafe')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('cafe')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نرم‌افزار کافی‌شاپ<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -140,6 +140,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'cafe'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

@@ -36,6 +36,9 @@ class StudioProductMenus
                 ];
             }
         }
+        foreach (StudioSiteContent::guideLinks() as $guide) {
+            $accKids[] = ['label' => $guide['label'], 'url' => $guide['url']];
+        }
         $accKids[] = ['label' => 'همه حسابداری‌های کامپیوتر', 'url' => '/computer-accounting'];
 
         $medKids = [];
@@ -81,6 +84,8 @@ class StudioProductMenus
             'label' => 'نرم‌افزار وب',
             'url' => '/accounting',
             'children' => [
+                ['label' => 'حسابداری تحت وب', 'url' => '/computer-accounting/web'],
+                ['label' => 'شبکه و کلاینت', 'url' => '/computer-accounting/network'],
                 ['label' => 'حسابداری وب تعمیرگاه', 'url' => '/accounting'],
                 ['label' => 'سایت مدیریت تعمیرگاه', 'url' => '/repair-shop'],
                 ['label' => 'کارتابل کارمندان', 'url' => '/repair-shop/staff-menu'],
@@ -100,6 +105,11 @@ class StudioProductMenus
                     'label' => (string) $row['title'],
                     'url' => '/computer-accounting/'.$row['slug'],
                 ];
+            }
+        }
+        if (class_exists(StudioSiteContent::class)) {
+            foreach (StudioSiteContent::guideLinks() as $guide) {
+                $acc[] = ['label' => $guide['label'], 'url' => $guide['url']];
             }
         }
         $med = [];

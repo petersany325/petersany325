@@ -31,8 +31,8 @@
       <span>پخش</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ پخش مویرگی</p>
-    <h1>نرم‌افزار حسابداری پخش؛ از سفارش ویزیتور تا تسویهٔ ماشین، روی نقشه</h1>
-    <p class="ag-lead ag-lead--wide">ویزیتور با گوشی سفارش می‌گیرد، حتی بی‌اینترنت. سفارش در دفتر کنترل و روی ماشین بارگیری می‌شود، موزع تحویل را با گوشی ثبت می‌کند و عصر ماشین تسویه می‌شود. طرح‌های فروش و اشانتیون، سهمیه، پورسانت و GPS، همه با حسابداری و انبار کامل.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('distribution')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('distribution')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('distribution')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ پخش<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -303,6 +303,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'distribution'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">
