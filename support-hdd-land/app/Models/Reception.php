@@ -152,8 +152,11 @@ class Reception extends Model
     /** Origin shop must not deliver to end-customer while device is still at partner. Destination must return the inbound receipt instead of delivering it locally. */
     public function blocksCustomerExitForPartner(): bool
     {
-        if ($this->isPartnerInbound() && ! $this->isPartnerSecondary()) {
-            return ! in_array((string) $this->partner_approval_status, ['returned_to_origin', 'rejected'], true);
+        if ($this->isPartnerSecondary()) {
+            return true;
+        }
+        if ($this->isPartnerInbound()) {
+            return true;
         }
         if (! $this->isPartnerOutbound()) {
             return false;
@@ -167,7 +170,14 @@ class Reception extends Model
         if (! $this->blocksCustomerExitForPartner()) {
             return null;
         }
+        if ($this->isPartnerSecondary()) {
+            return 'قبض ثانویه همکار فقط برای حسابداری است؛ تحویل مشتری از این قبض انجام نمی‌شود.';
+        }
         if ($this->isPartnerInbound()) {
+            if ($this->partner_approval_status === 'returned_to_origin') {
+                return 'این قبض به همکار مبدأ برگشت داده شده است. تحویل به مشتری نهایی در مجموعه مبدأ انجام می‌شود.';
+            }
+
             return 'این قبض از همکار شبکه آمده است. تحویل به مشتری نهایی در مجموعه مبدأ انجام می‌شود. بعد از اتمام تعمیر، «ارجاع برگشت به همکار اول» را ثبت کنید.';
         }
 

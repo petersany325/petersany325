@@ -1217,8 +1217,8 @@ class ReceptionController extends Controller
                 $fresh = $reception->fresh(['custodyTechnician']);
                 $block = $gate->deliveryBlockReason($fresh);
                 // Never auto-deliver when exit OTP is required — must go through settle panel.
-                if ($block || $fresh->needsExitOtp()) {
-                    // پرداخت ثبت می‌شود؛ تحویل فقط وقتی گیت‌ها / کد خروج آزاد باشند
+                if ($block || $fresh->needsExitOtp() || $fresh->partnerCustomerExitBlockReason()) {
+                    // پرداخت ثبت می‌شود؛ تحویل فقط وقتی گیت‌ها / کد خروج / قفل ارجاع همکار آزاد باشند
                 } elseif ($data['type'] === 'final' || $request->boolean('auto_deliver')) {
                     $from = $reception->status;
                     $reception->update([

@@ -77,6 +77,9 @@ class LicenseNetworkApiController extends Controller
 
         $toKey = ProductLicense::normalizeKey((string) ($data['to_license_key'] ?? ''));
         $toDomain = ProductLicense::normalizeDomain((string) ($data['to_domain'] ?? ''));
+        if ($toKey === '' && $toDomain === '') {
+            return response()->json(['ok' => false, 'message' => 'مقصد ارجاع مشخص نشده است.'], 422);
+        }
         $to = ProductLicense::query()
             ->where('status', 'active')
             ->where('network_visible', true)
@@ -178,8 +181,15 @@ class LicenseNetworkApiController extends Controller
         if (! $row) {
             return response()->json(['ok' => false, 'message' => 'ارجاع پیدا نشد.'], 404);
         }
+        $next = $data['decision'] === 'accepted' ? NetworkReferral::STATUS_ACCEPTED : NetworkReferral::STATUS_REJECTED;
+        if ($row->status === $next) {
+            return response()->json(['ok' => true, 'status' => $row->status]);
+        }
+        if (! in_array($row->status, [NetworkReferral::STATUS_PENDING, NetworkReferral::STATUS_AWAITING], true)) {
+            return response()->json(['ok' => false, 'message' => 'این ارجاع دیگر قابل تغییر تصمیم نیست.', 'status' => $row->status], 409);
+        }
         $row->update([
-            'status' => $data['decision'] === 'accepted' ? NetworkReferral::STATUS_ACCEPTED : NetworkReferral::STATUS_REJECTED,
+            'status' => $next,
             'reject_reason' => $data['decision'] === 'rejected' ? ($data['reject_reason'] ?? 'رد شد') : null,
             'dest_receipt_no' => $data['dest_receipt_no'] ?? $row->dest_receipt_no,
             'decided_at' => now(),
@@ -230,6 +240,12 @@ class LicenseNetworkApiController extends Controller
         $row = NetworkReferral::query()->where('uuid', $data['uuid'])->where('to_license_id', $self->id)->first();
         if (! $row) {
             return response()->json(['ok' => false, 'message' => 'ارجاع پیدا نشد.'], 404);
+        }
+        if ($row->status === NetworkReferral::STATUS_RETURNED) {
+            return response()->json(['ok' => true, 'status' => $row->status]);
+        }
+        if ($row->status !== NetworkReferral::STATUS_ACCEPTED) {
+            return response()->json(['ok' => false, 'message' => 'فقط ارجاع تأییدشده قابل برگشت است.', 'status' => $row->status], 409);
         }
         $row->update([
             'status' => NetworkReferral::STATUS_RETURNED,

@@ -58,6 +58,7 @@ class PartnerNetworkService
             }
             $name = $org !== '' ? $org : ($domain !== '' ? $domain : 'همکار');
             $address = trim((string) ($peer['address'] ?? '')) ?: null;
+            $isNew = ! $partner->exists;
             $partner->fill([
                 'name' => $name,
                 'org_name' => $org !== '' ? $org : $name,
@@ -69,10 +70,12 @@ class PartnerNetworkService
                 'license_key' => null,
                 'code' => $domain !== '' ? $domain : ($org !== '' ? $org : $partner->code),
                 'source' => 'license',
-                'is_active' => true,
                 'last_synced_at' => now(),
-                'notes' => 'همکار شبکه — نمایش با اسم مجموعه (سریال لایسنس مخفی است)',
             ]);
+            if ($isNew) {
+                $partner->is_active = true;
+                $partner->notes = 'همکار شبکه — نمایش با اسم مجموعه (سریال لایسنس مخفی است)';
+            }
             $partner->save();
             $partner->ensureCustomer();
             $n++;
@@ -503,8 +506,22 @@ class PartnerNetworkService
      */
     public function returnToOrigin(Reception $reception): array
     {
+        if ($reception->isPartnerInbound()
+            && ! $reception->isPartnerSecondary()
+            && $reception->partner_approval_status === 'returned_to_origin') {
+            if (! $this->notifyReturned($reception)) {
+                return ['ok' => false, 'message' => 'برگشت در این مجموعه ثبت شده، اما اعلام به شبکه ناموفق بود. دوباره تلاش کنید.'];
+            }
+
+            return ['ok' => true, 'message' => 'برگشت قبلاً ثبت شده بود و اعلام شبکه انجام شد.'];
+        }
+
         if ($reason = $reception->partnerReturnBlockReason()) {
             return ['ok' => false, 'message' => $reason];
+        }
+
+        if (! $this->notifyReturned($reception)) {
+            return ['ok' => false, 'message' => 'اعلام برگشت به شبکه ناموفق بود. قبض هنوز برگشت‌خورده ثبت نشد.'];
         }
 
         $keepDelivered = $reception->status === 'delivered';
@@ -522,8 +539,6 @@ class PartnerNetworkService
                 'partner_returned_at' => now(),
                 'status' => $keepDelivered ? 'delivered' : 'ready',
             ]);
-
-        $this->notifyReturned($reception);
 
         return ['ok' => true, 'message' => 'ارجاع برگشت به همکار مبدأ ثبت شد. مبدأ می‌تواند خروج/تحویل به مشتری را انجام دهد.'];
     }
@@ -625,8 +640,20 @@ class PartnerNetworkService
 
         $hub = ProductLicense::query()
             ->where('domain', $domain)
+            ->where('plan_code', 'hub')
             ->orderByDesc('id')
             ->first();
+        if (! $hub) {
+            $hub = ProductLicense::query()
+                ->where('domain', $domain)
+                ->orderByDesc('id')
+                ->get()
+                ->first(function (ProductLicense $license) {
+                    $meta = is_array($license->meta) ? $license->meta : [];
+
+                    return ! empty($meta['is_network_hub']);
+                });
+        }
 
         if (! $hub) {
             $hub = ProductLicense::query()->create([
@@ -931,33 +958,48 @@ class PartnerNetworkService
         return null;
     }
 
-    private function notifyReturned(Reception $reception): void
+    private function notifyReturned(Reception $reception): bool
     {
         $uuid = (string) $reception->partner_network_ref;
         if ($uuid === '') {
-            return;
+            return false;
         }
         if ($this->isSellerHub()) {
-            NetworkReferral::query()->where('uuid', $uuid)->update([
+            $row = NetworkReferral::query()->where('uuid', $uuid)->first();
+            if (! $row) {
+                return false;
+            }
+            if ($row->status === NetworkReferral::STATUS_RETURNED) {
+                return true;
+            }
+            if ($row->status !== NetworkReferral::STATUS_ACCEPTED) {
+                return false;
+            }
+            $row->update([
                 'status' => NetworkReferral::STATUS_RETURNED,
                 'dest_receipt_no' => $reception->receipt_no,
                 'decided_at' => now(),
             ]);
 
-            return;
+            return true;
         }
         $auth = $this->licenseAuthPayload();
         if ($auth === null) {
-            return;
+            return false;
         }
         $server = rtrim((string) config('license.server'), '/');
         try {
-            Http::timeout(25)->asForm()->acceptJson()->post($server.'/license/network/referrals/return', array_merge($auth, [
+            $response = Http::timeout(25)->asForm()->acceptJson()->post($server.'/license/network/referrals/return', array_merge($auth, [
                 'uuid' => $uuid,
                 'dest_receipt_no' => (string) $reception->receipt_no,
             ]));
+            $json = $response->json();
+
+            return is_array($json) && ($json['ok'] ?? false) === true;
         } catch (Throwable $e) {
             Log::warning('partner_return_failed', ['uuid' => $uuid, 'error' => $e->getMessage()]);
+
+            return false;
         }
     }
 
