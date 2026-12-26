@@ -52,28 +52,40 @@ class Partner extends Model
      */
     public function ensureCustomer(): Customer
     {
-        if ($this->customer_id) {
-            $existing = Customer::query()->find($this->customer_id);
-            if ($existing) {
-                return $existing;
-            }
+        if (! $this->id) {
+            $this->save();
         }
 
-        $phone = trim((string) $this->phone);
-        $customer = null;
-        if ($phone !== '') {
-            $customer = Customer::findByPhone($phone);
+        $dedicatedPhone = 'partner-'.$this->id;
+        $existing = $this->customer_id ? Customer::query()->find($this->customer_id) : null;
+        if ($existing && (string) $existing->phone === $dedicatedPhone) {
+            if ($existing->name !== $this->displayName()) {
+                $existing->update(['name' => $this->displayName()]);
+            }
+
+            return $existing;
         }
+
+        $customer = Customer::query()->where('phone', $dedicatedPhone)->first();
         if (! $customer) {
             $customer = Customer::query()->create([
                 'name' => $this->displayName(),
-                'phone' => $phone !== '' ? $phone : ('partner-'.($this->id ?: uniqid())),
+                'phone' => $dedicatedPhone,
                 'notes' => 'همکار لایسنس‌دار — '.$this->displayName().($this->domain ? ' @ '.$this->domain : ''),
             ]);
         }
 
+        $previousId = $existing?->id;
         $this->customer_id = $customer->id;
         $this->save();
+
+        if ($previousId && (int) $previousId !== (int) $customer->id) {
+            Reception::query()
+                ->where('partner_id', $this->id)
+                ->where('partner_receipt_role', Reception::PARTNER_ROLE_SECONDARY)
+                ->where('customer_id', $previousId)
+                ->update(['customer_id' => $customer->id]);
+        }
 
         return $customer;
     }

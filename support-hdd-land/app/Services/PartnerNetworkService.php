@@ -51,9 +51,6 @@ class PartnerNetworkService
             if ($domain !== '') {
                 $partner = Partner::query()->where('domain', $domain)->first();
             }
-            if (! $partner && $org !== '') {
-                $partner = Partner::query()->where('org_name', $org)->where('source', 'license')->first();
-            }
             if (! $partner) {
                 $partner = new Partner();
             }
@@ -1115,9 +1112,6 @@ class PartnerNetworkService
         $partner = null;
         if ($domain !== '') {
             $partner = Partner::query()->where('domain', $domain)->first();
-        }
-        if (! $partner) {
-            $partner = Partner::query()->where('org_name', $name)->where('source', 'license')->first();
         }
         if (! $partner) {
             $partner = new Partner();

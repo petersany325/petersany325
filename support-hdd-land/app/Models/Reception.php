@@ -126,7 +126,10 @@ class Reception extends Model
 
     public function scopeVisibleInCustomerPortal($query)
     {
-        return $query->where(function ($inner) {
+        return $query->where(function ($role) {
+            $role->whereNull('partner_receipt_role')
+                ->orWhere('partner_receipt_role', '!=', self::PARTNER_ROLE_SECONDARY);
+        })->where(function ($inner) {
             $inner->whereNull('partner_flow')
                 ->orWhere('partner_flow', '!=', self::PARTNER_FLOW_INBOUND)
                 ->orWhere(function ($inbound) {
@@ -138,6 +141,10 @@ class Reception extends Model
 
     public function isHiddenFromCustomerPortal(): bool
     {
+        if ($this->isPartnerSecondary()) {
+            return true;
+        }
+
         return $this->isPartnerInbound() && $this->partner_approval_status === 'pending';
     }
 
