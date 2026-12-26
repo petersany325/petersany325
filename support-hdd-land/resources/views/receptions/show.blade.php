@@ -44,8 +44,8 @@
                 </div>
             </div>
             <div class="detail-kv">
-                <div><span class="muted">مشتری</span><div>{{ $reception->customer->displayName() }}</div></div>
-                <div><span class="muted">تلفن</span><div dir="ltr">{{ $reception->customer->phone }}</div></div>
+                <div><span class="muted">مشتری</span><div>{{ $reception->displayCustomerName() }}</div></div>
+                <div><span class="muted">تلفن</span><div dir="ltr">{{ $reception->displayCustomerPhone() ?: '—' }}</div></div>
                 <div><span class="muted">شماره قبض</span><div>{{ $reception->receipt_no ?: '—' }}</div></div>
                 <div><span class="muted">نوع پذیرش</span><div>{{ $reception->admission_type ?: '—' }}</div></div>
                 <div><span class="muted">سریال</span><div dir="ltr">{{ $reception->serial_number ?: '—' }}</div></div>

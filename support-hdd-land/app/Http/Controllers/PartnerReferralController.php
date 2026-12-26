@@ -44,6 +44,7 @@ class PartnerReferralController extends Controller
                     ->orWhere('receipt_no', 'like', '%'.$q.'%')
                     ->orWhere('serial_number', 'like', '%'.$q.'%')
                     ->orWhere('partner_peer_receipt_no', 'like', '%'.$q.'%')
+                    ->orWhere('partner_payload', 'like', '%'.$q.'%')
                     ->orWhereHas('partner', fn ($p) => $p->where('name', 'like', '%'.$q.'%')->orWhere('shop_name', 'like', '%'.$q.'%')->orWhere('domain', 'like', '%'.$q.'%'))
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', '%'.$q.'%')->orWhere('phone', 'like', '%'.$q.'%'));
             });

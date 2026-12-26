@@ -145,6 +145,46 @@ class Reception extends Model
         return $this->isPartnerInbound() && $this->partner_approval_status === 'pending';
     }
 
+    public function displayCustomerName(): string
+    {
+        $claimed = $this->claimedInboundCustomer();
+        if ($claimed !== null) {
+            $name = trim((string) ($claimed['name'] ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        return trim((string) ($this->customer?->name ?? '')) ?: '—';
+    }
+
+    public function displayCustomerPhone(): string
+    {
+        $claimed = $this->claimedInboundCustomer();
+        if ($claimed !== null) {
+            $phone = trim((string) ($claimed['phone'] ?? ''));
+            if ($phone !== '') {
+                return $phone;
+            }
+        }
+
+        return trim((string) ($this->customer?->phone ?? ''));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function claimedInboundCustomer(): ?array
+    {
+        if (! $this->isPartnerInbound() || $this->partner_approval_status !== 'pending') {
+            return null;
+        }
+        $payload = is_array($this->partner_payload) ? $this->partner_payload : [];
+        $customer = $payload['customer'] ?? null;
+
+        return is_array($customer) ? $customer : null;
+    }
+
     public function canRetryPartnerReturnNotify(): bool
     {
         if (! $this->isPartnerInbound()

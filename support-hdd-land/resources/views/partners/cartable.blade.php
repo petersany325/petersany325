@@ -91,8 +91,8 @@
                         <div class="muted" dir="ltr">{{ $r->partner_flow === 'outbound' ? ($r->partnerReferredTo?->domain) : ($r->partner?->domain) }}</div>
                     </td>
                     <td>
-                        {{ $r->customer?->name ?: '—' }}
-                        <div class="muted" dir="ltr">{{ $r->customer?->phone }}</div>
+                        {{ $r->displayCustomerName() }}
+                        <div class="muted" dir="ltr">{{ $r->displayCustomerPhone() }}</div>
                     </td>
                     <td>
                         {{ $r->product_name ?: '—' }}

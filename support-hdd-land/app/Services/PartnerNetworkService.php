@@ -383,6 +383,7 @@ class PartnerNetworkService
             }
         }
 
+        $holdingId = (int) $reception->customer_id;
         $customer = $this->resolveInboundCustomer($reception);
 
         // On confirm: finalize primary ops receipt for this shop and enter repair cycle.
@@ -395,6 +396,7 @@ class PartnerNetworkService
             'status' => 'received',
             'received_at' => $reception->received_at ?: now(),
         ]);
+        $this->discardHoldingCustomer($holdingId, (int) $customer->id);
         $decided = $this->decideRemote($reception, true);
 
         $secondaryNo = null;
@@ -496,12 +498,14 @@ class PartnerNetworkService
         if ($reception->partner_approval_status !== 'pending' || $reception->isPartnerSecondary()) {
             return ['ok' => false, 'message' => 'این قبض در انتظار تأیید شبکه نیست.'];
         }
+        $holdingId = (int) $reception->customer_id;
         $reception->update([
             'partner_approval_status' => 'rejected',
             'partner_reject_reason' => $reason !== '' ? $reason : 'رد توسط منشی مقصد — ناهماهنگی مشخصات/قطعه',
             'partner_returned_at' => now(),
             'status' => 'cancelled',
         ]);
+        $this->discardHoldingCustomer($holdingId, 0);
         $decided = $this->decideRemote($reception, false, $reason);
 
         return [
@@ -1158,6 +1162,24 @@ class PartnerNetworkService
     private function holdingCustomerPhone(string $uuid): string
     {
         return 'net'.substr(hash('sha256', $uuid), 0, 17);
+    }
+
+    private function discardHoldingCustomer(int $holdingId, int $keptCustomerId): void
+    {
+        if ($holdingId <= 0 || $holdingId === $keptCustomerId) {
+            return;
+        }
+        $holding = Customer::query()->find($holdingId);
+        if (! $holding || ! str_starts_with((string) $holding->phone, 'net')) {
+            return;
+        }
+        $stillUsed = Reception::query()
+            ->where('customer_id', $holding->id)
+            ->where('status', '!=', 'cancelled')
+            ->exists();
+        if (! $stillUsed) {
+            $holding->delete();
+        }
     }
 
     private function resolveInboundCustomer(Reception $reception): Customer

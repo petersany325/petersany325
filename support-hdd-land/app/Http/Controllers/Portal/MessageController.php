@@ -19,6 +19,10 @@ class MessageController extends Controller
         $messages = CustomerMessage::query()
             ->with('reception')
             ->where('customer_id', $customer->id)
+            ->where(function ($query) {
+                $query->whereNull('reception_id')
+                    ->orWhereHas('reception', fn ($reception) => $reception->visibleInCustomerPortal());
+            })
             ->latest('id')
             ->paginate(20);
         $tickets = $customer->receptions()
