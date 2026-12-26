@@ -5,7 +5,7 @@
     $receipts = $receipts ?? collect();
 @endphp
 
-@if($enabled && $remaining >= 1000 && $reception->status !== 'cancelled')
+@if($enabled && $remaining >= 1000 && $reception->status !== 'cancelled' && ! $reception->blocksCustomerExitForPartner())
 <section class="p-section">
     <h2>واریز کارت‌به‌کارت</h2>
     <div class="p-ready-banner" style="margin-bottom:10px;">

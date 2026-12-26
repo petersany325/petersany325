@@ -176,7 +176,7 @@
 </section>
 @endif
 
-@if($reception->status === 'ready')
+@if($reception->status === 'ready' && ! $reception->blocksCustomerExitForPartner())
 <section class="p-section">
     <div class="p-ready-banner">
         <strong>آماده تحویل / خروج</strong>

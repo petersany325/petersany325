@@ -25,6 +25,10 @@ class ZarinPalController extends Controller
 
         if ($portalCustomerId) {
             abort_unless((int) $reception->customer_id === (int) $portalCustomerId, 403);
+            abort_if($reception->isHiddenFromCustomerPortal(), 404);
+            if ($reception->blocksCustomerExitForPartner()) {
+                return back()->withErrors(['payment' => $reception->partnerCustomerExitBlockReason()]);
+            }
             $source = 'portal';
         } elseif (! Auth::check()) {
             return redirect()->route('gate');
@@ -131,7 +135,9 @@ class ZarinPalController extends Controller
 
                 $reception->recalculateTotals();
 
-                if ($reception->remainingAmount() === 0 && $reception->status === 'ready') {
+                if ($reception->remainingAmount() === 0
+                    && $reception->status === 'ready'
+                    && ! $reception->partnerCustomerExitBlockReason()) {
                     $reception->update([
                         'status' => 'delivered',
                         'delivered_at' => now(),

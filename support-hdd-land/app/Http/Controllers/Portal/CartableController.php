@@ -113,7 +113,9 @@ class CartableController extends Controller
             'statusLogs' => fn ($q) => $q->with('actor')->latest('id')->limit(40),
             'handoffs' => fn ($q) => $q->with('toTechnician')->where('status', 'accepted')->latest('id')->limit(12),
         ]);
-        $payLinks = $reception->status === 'ready' ? PaymentGateways::active() : [];
+        $payLinks = $reception->status === 'ready' && ! $reception->blocksCustomerExitForPartner()
+            ? PaymentGateways::active()
+            : [];
         $smsLogs = \App\Models\SmsLog::query()
             ->with('rule')
             ->where('reception_id', $reception->id)
@@ -209,7 +211,9 @@ class CartableController extends Controller
             ->withCount('parts')
             ->where('status', 'ready')
             ->latest('id')
-            ->get();
+            ->get()
+            ->reject(fn (Reception $reception) => $reception->blocksCustomerExitForPartner())
+            ->values();
         $payable = $customer->receptions()
             ->visibleInCustomerPortal()
             ->withCount('parts')
@@ -217,7 +221,9 @@ class CartableController extends Controller
             ->whereColumn('total_amount', '>', 'paid_amount')
             ->latest('id')
             ->limit(20)
-            ->get();
+            ->get()
+            ->reject(fn (Reception $reception) => $reception->blocksCustomerExitForPartner())
+            ->values();
         $bankTransfer = \App\Support\BankTransferSettings::all();
 
         return view('portal.pay', compact('customer', 'payLinks', 'ready', 'payable', 'bankTransfer'));
