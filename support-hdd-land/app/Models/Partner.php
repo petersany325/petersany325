@@ -114,8 +114,7 @@ class Partner extends Model
         }
 
         if ($this->isDeletionRewrittenPhone($customer)) {
-            return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار')
-                || $this->customerIsExclusiveToPartner($customer);
+            return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار');
         }
 
         // Staff may edit the dedicated phone; keep that row only while it stays this partner's account.
