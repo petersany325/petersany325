@@ -526,6 +526,7 @@ class PartnerNetworkService
             if (! $this->ensureReferralAccepted($reception) || ! $this->notifyReturned($reception)) {
                 return ['ok' => false, 'message' => 'برگشت در این مجموعه ثبت شده، اما اعلام به شبکه ناموفق بود. دوباره تلاش کنید.'];
             }
+            $this->markReturnNotified($reception);
 
             return ['ok' => true, 'message' => 'برگشت قبلاً ثبت شده بود و اعلام شبکه انجام شد.'];
         }
@@ -543,20 +544,20 @@ class PartnerNetworkService
         }
 
         $keepDelivered = $reception->status === 'delivered';
-        $reception->update([
+        $returned = [
             'partner_approval_status' => 'returned_to_origin',
             'partner_returned_at' => now(),
             'status' => $keepDelivered ? 'delivered' : 'ready',
-        ]);
+        ];
+        if (Schema::hasColumn('receptions', 'partner_return_notified')) {
+            $returned['partner_return_notified'] = true;
+        }
+        $reception->update($returned);
 
         Reception::query()
             ->where('partner_primary_reception_id', $reception->id)
             ->where('partner_receipt_role', Reception::PARTNER_ROLE_SECONDARY)
-            ->update([
-                'partner_approval_status' => 'returned_to_origin',
-                'partner_returned_at' => now(),
-                'status' => $keepDelivered ? 'delivered' : 'ready',
-            ]);
+            ->update($returned);
 
         return ['ok' => true, 'message' => 'ارجاع برگشت به همکار مبدأ ثبت شد. مبدأ می‌تواند خروج/تحویل به مشتری را انجام دهد.'];
     }
@@ -934,6 +935,10 @@ class PartnerNetworkService
             return $this->decideRemote($reception, true);
         }
         $info = $this->fetchReferralStatusInfo($uuid);
+        if ($info === null) {
+            // Status lookup failed. The return endpoint can finish an already returned or still-open referral.
+            return true;
+        }
         $status = (string) ($info['status'] ?? '');
         if (in_array($status, [NetworkReferral::STATUS_ACCEPTED, NetworkReferral::STATUS_RETURNED], true)) {
             return true;
@@ -943,6 +948,18 @@ class PartnerNetworkService
         }
 
         return $this->decideRemote($reception, true);
+    }
+
+    private function markReturnNotified(Reception $reception): void
+    {
+        if (! Schema::hasColumn('receptions', 'partner_return_notified')) {
+            return;
+        }
+        $reception->update(['partner_return_notified' => true]);
+        Reception::query()
+            ->where('partner_primary_reception_id', $reception->id)
+            ->where('partner_receipt_role', Reception::PARTNER_ROLE_SECONDARY)
+            ->update(['partner_return_notified' => true]);
     }
 
     private function partnersHaveManualInactive(): bool

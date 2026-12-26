@@ -187,7 +187,7 @@
                         <p class="muted" style="margin:0 0 8px;">بعد از تأیید: تعمیر → هزینه → تسویه حساب با همکار. تحویل به مشتری نهایی اینجا انجام نمی‌شود؛ دستگاه با «ارجاع برگشت به همکار اول» به مبدأ برمی‌گردد.</p>
                         <div class="actions" style="flex-wrap:wrap;">
                             <a class="btn btn-ghost" href="{{ route('partners.cartable', ['tab' => 'inbound']) }}">کارتابل</a>
-                            @if(in_array($reception->partner_approval_status, ['approved', 'returned_to_origin'], true) && $reception->isPartnerPrimary())
+                            @if(($reception->partner_approval_status === 'approved' || $reception->canRetryPartnerReturnNotify()) && $reception->isPartnerPrimary())
                                 @if($reception->canReturnToPartner())
                                     <form method="POST" action="{{ route('partners.mark-returned', $reception) }}" onsubmit="return confirm('{{ $reception->canRetryPartnerReturnNotify() ? 'اعلام برگشت به شبکه دوباره انجام شود؟' : 'برگشت به همکار اول؟' }}');">
                                         @csrf

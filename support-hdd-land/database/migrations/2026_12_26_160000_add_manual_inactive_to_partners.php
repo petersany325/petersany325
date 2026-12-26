@@ -19,8 +19,14 @@ return new class extends Migration
             }
         });
 
-        if (Schema::hasColumn('partners', 'manual_inactive')) {
-            DB::table('partners')->where('is_active', false)->update(['manual_inactive' => true]);
+        // License peers already hidden by sync stay eligible to return. Only non-network rows keep a local hide.
+        if (Schema::hasColumn('partners', 'manual_inactive') && Schema::hasColumn('partners', 'source')) {
+            DB::table('partners')
+                ->where('is_active', false)
+                ->where(function ($q) {
+                    $q->whereNull('source')->orWhere('source', '!=', 'license');
+                })
+                ->update(['manual_inactive' => true]);
         }
     }
 

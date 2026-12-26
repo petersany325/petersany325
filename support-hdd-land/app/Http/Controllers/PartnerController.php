@@ -75,7 +75,8 @@ class PartnerController extends Controller
             'notes' => $data['notes'] ?? $partner->notes,
             'is_active' => $active,
         ];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('partners', 'manual_inactive')) {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('partners', 'manual_inactive')
+            && $active !== (bool) $partner->is_active) {
             $payload['manual_inactive'] = ! $active;
         }
         $partner->update($payload);

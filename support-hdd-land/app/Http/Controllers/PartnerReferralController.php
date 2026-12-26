@@ -55,7 +55,7 @@ class PartnerReferralController extends Controller
             ->latest('id')->limit(80)->get();
 
         $inbound = (clone $base)->where('partner_flow', Reception::PARTNER_FLOW_INBOUND)
-            ->whereIn('partner_approval_status', ['approved', 'returned_to_origin'])
+            ->where('partner_approval_status', 'approved')
             ->whereNotIn('status', ['delivered', 'cancelled'])
             ->latest('id')->limit(80)->get();
 
@@ -66,8 +66,16 @@ class PartnerReferralController extends Controller
         $ready = (clone $base)->where(function ($q) {
             $q->where(function ($i) {
                 $i->where('partner_flow', Reception::PARTNER_FLOW_INBOUND)
-                    ->whereIn('partner_approval_status', ['approved', 'returned_to_origin'])
+                    ->where('partner_approval_status', 'approved')
                     ->whereIn('status', ['ready', 'unrepairable', 'delivered']);
+            })->orWhere(function ($retry) {
+                $retry->where('partner_flow', Reception::PARTNER_FLOW_INBOUND)
+                    ->where('partner_approval_status', 'returned_to_origin')
+                    ->where(function ($pending) {
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('receptions', 'partner_return_notified')) {
+                            $pending->where('partner_return_notified', false)->orWhereNull('partner_return_notified');
+                        }
+                    });
             })->orWhere(function ($o) {
                 $o->where('partner_flow', Reception::PARTNER_FLOW_RETURNED)
                     ->whereIn('partner_approval_status', ['returned', 'rejected']);

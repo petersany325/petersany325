@@ -15,7 +15,7 @@ class Reception extends Model
         'ticket_no', 'receipt_no', 'batch_code', 'delivery_batch_id', 'account_code', 'admission_type', 'service_type', 'repair_type',
         'customer_id', 'partner_id', 'partner_flow', 'partner_receipt_role', 'partner_primary_reception_id',
         'partner_peer_receipt_no', 'partner_end_customer_note',
-        'partner_referred_to_id', 'partner_referred_at', 'partner_returned_at',
+        'partner_referred_to_id', 'partner_referred_at', 'partner_returned_at', 'partner_return_notified',
         'partner_approval_status', 'partner_network_ref', 'partner_reject_reason', 'partner_payload',
         'technician_id', 'custody_technician_id', 'fault_type_id', 'created_by',
         'custody',
@@ -53,6 +53,7 @@ class Reception extends Model
             'capacity_changed' => 'boolean',
             'partner_referred_at' => 'datetime',
             'partner_returned_at' => 'datetime',
+            'partner_return_notified' => 'boolean',
             'partner_payload' => 'array',
             'deleted_at' => 'datetime',
         ];
@@ -129,9 +130,16 @@ class Reception extends Model
      */
     public function canRetryPartnerReturnNotify(): bool
     {
-        return $this->isPartnerInbound()
-            && ! $this->isPartnerSecondary()
-            && $this->partner_approval_status === 'returned_to_origin';
+        if (! $this->isPartnerInbound()
+            || $this->isPartnerSecondary()
+            || $this->partner_approval_status !== 'returned_to_origin') {
+            return false;
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('receptions', 'partner_return_notified')) {
+            return true;
+        }
+
+        return ! (bool) $this->partner_return_notified;
     }
 
     public function canReturnToPartner(): bool
