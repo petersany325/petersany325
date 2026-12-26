@@ -124,10 +124,6 @@ class Reception extends Model
         return $this->partner_receipt_role === self::PARTNER_ROLE_SECONDARY;
     }
 
-    /**
-     * Destination shop may return device to origin partner only after:
-     * repair finished (ready/unrepairable), cost decided, accounting settled, desk custody.
-     */
     public function scopeVisibleInCustomerPortal($query)
     {
         return $query->where(function ($inner) {
@@ -143,6 +139,37 @@ class Reception extends Model
     public function isHiddenFromCustomerPortal(): bool
     {
         return $this->isPartnerInbound() && $this->partner_approval_status === 'pending';
+    }
+
+    public function customerPortalCanPay(): bool
+    {
+        return $this->status !== 'cancelled'
+            && ! $this->isHiddenFromCustomerPortal()
+            && ! $this->blocksCustomerExitForPartner();
+    }
+
+    public function scopeCustomerPortalPayable($query)
+    {
+        return $query->visibleInCustomerPortal()
+            ->where(function ($inner) {
+                $inner->whereNull('partner_receipt_role')
+                    ->orWhere('partner_receipt_role', '!=', self::PARTNER_ROLE_SECONDARY);
+            })
+            ->where(function ($inner) {
+                $inner->where(function ($plain) {
+                    $plain->whereNull('partner_flow')
+                        ->orWhereNotIn('partner_flow', [self::PARTNER_FLOW_INBOUND, self::PARTNER_FLOW_OUTBOUND]);
+                })->orWhere(function ($inbound) {
+                    $inbound->where('partner_flow', self::PARTNER_FLOW_INBOUND)
+                        ->whereNull('partner_id');
+                })->orWhere(function ($outbound) {
+                    $outbound->where('partner_flow', self::PARTNER_FLOW_OUTBOUND)
+                        ->where(function ($open) {
+                            $open->whereNull('partner_referred_to_id')
+                                ->orWhereIn('partner_approval_status', ['returned', 'rejected', 'returned_to_origin']);
+                        });
+                });
+            });
     }
 
     public function displayCustomerName(): string
@@ -199,6 +226,10 @@ class Reception extends Model
         return ! (bool) $this->partner_return_notified;
     }
 
+    /**
+     * Destination shop may return device to origin partner only after:
+     * repair finished (ready/unrepairable), cost decided, accounting settled, desk custody.
+     */
     public function canReturnToPartner(): bool
     {
         if ($this->canRetryPartnerReturnNotify()) {

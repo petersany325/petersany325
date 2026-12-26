@@ -31,7 +31,7 @@ class CartableController extends Controller
         ];
 
         $ready = $customer->receptions()
-            ->visibleInCustomerPortal()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', 'ready')
             ->latest('id')
@@ -65,7 +65,9 @@ class CartableController extends Controller
 
         $tickets = $query->paginate(12)->withQueryString();
         $title = $status !== '' ? (Reception::STATUSES[$status] ?? 'قبض‌ها') : 'همه قبض‌ها';
-        $payLinks = PaymentGateways::active();
+        $payLinks = $tickets->contains(fn (Reception $ticket) => $ticket->status === 'ready' && $ticket->customerPortalCanPay())
+            ? PaymentGateways::active()
+            : [];
 
         return view('portal.tickets', compact('customer', 'tickets', 'status', 'title', 'payLinks'));
     }
@@ -113,7 +115,7 @@ class CartableController extends Controller
             'statusLogs' => fn ($q) => $q->with('actor')->latest('id')->limit(40),
             'handoffs' => fn ($q) => $q->with('toTechnician')->where('status', 'accepted')->latest('id')->limit(12),
         ]);
-        $payLinks = $reception->status === 'ready' && ! $reception->blocksCustomerExitForPartner()
+        $payLinks = $reception->status === 'ready' && $reception->customerPortalCanPay()
             ? PaymentGateways::active()
             : [];
         $smsLogs = \App\Models\SmsLog::query()
@@ -207,23 +209,19 @@ class CartableController extends Controller
         $customer = $this->customer($request);
         $payLinks = PaymentGateways::active();
         $ready = $customer->receptions()
-            ->visibleInCustomerPortal()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', 'ready')
             ->latest('id')
-            ->get()
-            ->reject(fn (Reception $reception) => $reception->blocksCustomerExitForPartner())
-            ->values();
+            ->get();
         $payable = $customer->receptions()
-            ->visibleInCustomerPortal()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', '!=', 'cancelled')
             ->whereColumn('total_amount', '>', 'paid_amount')
             ->latest('id')
             ->limit(20)
-            ->get()
-            ->reject(fn (Reception $reception) => $reception->blocksCustomerExitForPartner())
-            ->values();
+            ->get();
         $bankTransfer = \App\Support\BankTransferSettings::all();
 
         return view('portal.pay', compact('customer', 'payLinks', 'ready', 'payable', 'bankTransfer'));

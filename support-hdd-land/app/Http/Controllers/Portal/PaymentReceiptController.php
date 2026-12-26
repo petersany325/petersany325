@@ -19,8 +19,8 @@ class PaymentReceiptController extends Controller
         abort_unless((int) $reception->customer_id === (int) $customer->id, 404);
         abort_if($reception->isHiddenFromCustomerPortal(), 404);
         abort_if($reception->status === 'cancelled', 422, 'این قبض لغو شده است.');
-        if ($reception->blocksCustomerExitForPartner()) {
-            return back()->withErrors(['receipt' => $reception->partnerCustomerExitBlockReason()]);
+        if (! $reception->customerPortalCanPay()) {
+            return back()->withErrors(['receipt' => $reception->partnerCustomerExitBlockReason() ?: 'پرداخت این قبض از کارتابل مشتری ممکن نیست.']);
         }
 
         if (! BankTransferSettings::isEnabled()) {
