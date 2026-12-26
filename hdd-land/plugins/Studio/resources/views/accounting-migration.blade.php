@@ -38,8 +38,8 @@
       <span>مهاجرت داده</span>
     </p>
     <p class="ag-kicker">خدمات حسابداری HDD Land · مهاجرت داده</p>
-    <h1>انتقال اطلاعات از نرم‌افزار حسابداری قبلی به حسابداری HDD Land</h1>
-    <p class="ag-lead ag-lead--wide">فایل پشتیبان نرم‌افزار قبلی‌تان (‎.bak‎) را بدهید. حساب‌ها، اشخاص، کالاها، اسناد، فاکتورها و چک‌ها با کدینگ حسابداری HDD Land منتقل می‌شوند و مانده‌ها ریال به ریال تطبیق داده می‌شوند. پایگاه قدیمی دست نمی‌خورد و تا تطبیق بدون اختلاف نشود، هیچ چیزی ثبت نمی‌شود.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('data-migration')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('data-migration')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('data-migration')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست مهاجرت<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#steps">مراحل مهاجرت</a>
@@ -77,7 +77,7 @@
 <section class="ag-sec" id="sources">
   <div class="ag-wrap">
     <h2>از کدام نرم‌افزار؟</h2>
-    <p class="ag-note">[[تأیید: نام نرم‌افزارهای مبدأ در سایت بیاید؟]]</p>
+    <p class="ag-note">پشتیبانی از هر برنامهٔ قدیمی پیش از شروع بررسی می‌شود.</p>
     <p class="dm-label">آماده</p>
     <div class="dm-badges">
       <span class="is-ready">هلو</span>
@@ -143,6 +143,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'data-migration'])
 
 <section class="ag-sec ag-sec--last" id="demo">
   <div class="ag-wrap">

@@ -236,15 +236,17 @@ class StudioController
         $web = StudioProductMenus::webAccountingNav();
 
         return $this->page('accounting-web', 'حسابداری وب و تعمیرگاه | فراز نت آمل', [
-            'description' => 'حسابداری وب تعمیرکاران به‌همراه منوی کامل تعمیرگاه: پذیرش، قبض، ارجاع و صندوق. بقیه صنوف حسابداری کامپیوتری با SQL Server 2022 هستند.',
+            'description' => 'دفتر تحت وب تعمیرگاه: پذیرش، قبض، ارجاع و کارتابل مشتری. نسخهٔ وب حسابداری HDD Land برای ۱۱ برنامه در صفحهٔ حسابداری تحت وب است.',
             'webGroups' => $web,
         ]);
     }
 
     public function computerAccounting(): View
     {
-        return $this->page('computer-accounting', \App\Support\StudioComputerMenu::SEO_TITLE, [
-            'description' => \App\Support\StudioComputerMenu::SEO_DESCRIPTION,
+        $overview = \App\Support\StudioSiteContent::catalog()['overview'][0] ?? \App\Support\StudioComputerMenu::SEO_DESCRIPTION;
+
+        return $this->page('computer-accounting', 'حسابداری HDD Land | نسخه‌های کامپیوتر، وب و شبکه', [
+            'description' => $overview,
             'groups' => StudioProductMenus::accountingGroups(),
             'industries' => StudioAccountingCopy::industries(),
             'sqlNote' => StudioAccountingCopy::sqlNote(),
@@ -260,71 +262,111 @@ class StudioController
         return redirect()->to(url('/accounting'));
     }
 
+    public function computerAccountingGuide(?string $guide = null): View
+    {
+        $guide = $guide ?: (string) request()->route('guide', 'web');
+        $catalog = \App\Support\StudioSiteContent::catalog();
+        $pages = [
+            'web' => [
+                'title' => (string) ($catalog['web']['title'] ?? 'حسابداری تحت وب'),
+                'lead' => (string) ($catalog['web']['lead'] ?? ''),
+            ],
+            'network' => [
+                'title' => (string) ($catalog['network']['title'] ?? 'نسخهٔ شبکه: سرور و کلاینت'),
+                'lead' => (string) ($catalog['network']['lead'] ?? ''),
+            ],
+            'compare' => [
+                'title' => 'تفاوت نسخه‌های حسابداری HDD Land',
+                'lead' => (string) (($catalog['overview'][0] ?? '')),
+            ],
+            'web-vs-desktop' => [
+                'title' => 'تفاوت نسخهٔ وب و کامپیوتر',
+                'lead' => 'برنامهٔ ویندوزی و نسخهٔ وب روی یک پایگاه داده کار می‌کنند. جدول زیر می‌گوید هر کدام برای چه کاری مناسب‌تر است.',
+            ],
+            'android' => [
+                'title' => (string) ($catalog['android']['title'] ?? 'برنامهٔ اندروید'),
+                'lead' => (string) ($catalog['android']['lead'] ?? ''),
+            ],
+            'faq' => [
+                'title' => 'پرسش‌های پرتکرار حسابداری HDD Land',
+                'lead' => (string) (($catalog['overview'][1] ?? '')),
+            ],
+        ];
+        $page = $pages[$guide] ?? $pages['web'];
+
+        return $this->page('accounting-guide', $page['title'].' | حسابداری HDD Land', [
+            'description' => $page['lead'],
+            'guide' => isset($pages[$guide]) ? $guide : 'web',
+            'guideTitle' => $page['title'],
+            'guideLead' => $page['lead'],
+        ]);
+    }
+
     public function computerAccountingType(string $slug): View|RedirectResponse
     {
         if ($slug === 'supermarket') {
-            return $this->page('accounting-supermarket', \App\Support\StudioComputerMenu::SUPERMARKET_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::SUPERMARKET_SEO_DESCRIPTION,
+            return $this->page('accounting-supermarket', \App\Support\StudioSiteContent::editionForSite('supermarket')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('supermarket')['seo']['description'],
             ]);
         }
 
         if ($slug === 'shop') {
-            return $this->page('accounting-shop', \App\Support\StudioComputerMenu::SHOP_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::SHOP_SEO_DESCRIPTION,
+            return $this->page('accounting-shop', \App\Support\StudioSiteContent::editionForSite('shop')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('shop')['seo']['description'],
             ]);
         }
 
         if ($slug === 'distribution') {
-            return $this->page('accounting-distribution', \App\Support\StudioComputerMenu::DISTRIBUTION_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::DISTRIBUTION_SEO_DESCRIPTION,
+            return $this->page('accounting-distribution', \App\Support\StudioSiteContent::editionForSite('distribution')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('distribution')['seo']['description'],
             ]);
         }
 
         if ($slug === 'restaurant') {
-            return $this->page('accounting-restaurant', \App\Support\StudioComputerMenu::RESTAURANT_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::RESTAURANT_SEO_DESCRIPTION,
+            return $this->page('accounting-restaurant', \App\Support\StudioSiteContent::editionForSite('restaurant')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('restaurant')['seo']['description'],
             ]);
         }
 
         if ($slug === 'contracting') {
-            return $this->page('accounting-contracting', \App\Support\StudioComputerMenu::CONTRACTING_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::CONTRACTING_SEO_DESCRIPTION,
+            return $this->page('accounting-contracting', \App\Support\StudioSiteContent::editionForSite('contracting')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('contracting')['seo']['description'],
             ]);
         }
 
         if ($slug === 'manufacturing') {
-            return $this->page('accounting-production', \App\Support\StudioComputerMenu::PRODUCTION_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::PRODUCTION_SEO_DESCRIPTION,
+            return $this->page('accounting-production', \App\Support\StudioSiteContent::editionForSite('manufacturing')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('manufacturing')['seo']['description'],
             ]);
         }
 
         if ($slug === 'cafe') {
-            return $this->page('accounting-cafe', \App\Support\StudioComputerMenu::CAFE_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::CAFE_SEO_DESCRIPTION,
+            return $this->page('accounting-cafe', \App\Support\StudioSiteContent::editionForSite('cafe')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('cafe')['seo']['description'],
             ]);
         }
 
         if ($slug === 'service') {
-            return $this->page('accounting-service', \App\Support\StudioComputerMenu::SERVICE_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::SERVICE_SEO_DESCRIPTION,
+            return $this->page('accounting-service', \App\Support\StudioSiteContent::editionForSite('service')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('service')['seo']['description'],
             ]);
         }
 
         if ($slug === 'data-migration') {
-            return $this->page('accounting-migration', \App\Support\StudioComputerMenu::MIGRATION_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::MIGRATION_SEO_DESCRIPTION,
+            return $this->page('accounting-migration', \App\Support\StudioSiteContent::editionForSite('data-migration')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('data-migration')['seo']['description'],
             ]);
         }
 
         if ($slug === 'automation') {
-            return $this->page('accounting-office', \App\Support\StudioComputerMenu::OFFICE_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::OFFICE_SEO_DESCRIPTION,
+            return $this->page('accounting-office', \App\Support\StudioSiteContent::editionForSite('automation')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('automation')['seo']['description'],
             ]);
         }
 
         if ($slug === 'corporate') {
-            return $this->page('accounting-corporate', \App\Support\StudioComputerMenu::CORPORATE_SEO_TITLE, [
-                'description' => \App\Support\StudioComputerMenu::CORPORATE_SEO_DESCRIPTION,
+            return $this->page('accounting-corporate', \App\Support\StudioSiteContent::editionForSite('corporate')['seo']['title'], [
+                'description' => \App\Support\StudioSiteContent::editionForSite('corporate')['seo']['description'],
             ]);
         }
 
@@ -599,7 +641,7 @@ JS;
         if (class_exists(\Plugins\ThemeBuilder\Plugin::class)) {
             \Plugins\ThemeBuilder\Plugin::registerViews();
         }
-        $built = in_array($slug, ['about', 'computer-accounting', 'accounting-edition', 'accounting-corporate', 'accounting-supermarket', 'accounting-shop', 'accounting-distribution', 'accounting-restaurant', 'accounting-production', 'accounting-cafe', 'accounting-service', 'accounting-office', 'accounting-contracting', 'accounting-migration', 'software-beauty', 'software-psychology', 'software-dental', 'software-physio', 'ai', 'projects', 'contact', 'accounting-type', 'design', 'design-service', 'repair', 'repair-staff', 'repair-customer'], true) ? null : $this->builderForRequest();
+        $built = in_array($slug, ['about', 'computer-accounting', 'accounting-edition', 'accounting-corporate', 'accounting-supermarket', 'accounting-shop', 'accounting-distribution', 'accounting-restaurant', 'accounting-production', 'accounting-cafe', 'accounting-service', 'accounting-office', 'accounting-contracting', 'accounting-migration', 'accounting-guide', 'accounting-web', 'software-beauty', 'software-psychology', 'software-dental', 'software-physio', 'ai', 'projects', 'contact', 'accounting-type', 'design', 'design-service', 'repair', 'repair-staff', 'repair-customer'], true) ? null : $this->builderForRequest();
         if ($built !== null) {
             $slug = 'builder';
             $title = trim((string) ($built['seo_title'] ?? '')) ?: trim((string) ($built['title'] ?? '')) ?: $title;

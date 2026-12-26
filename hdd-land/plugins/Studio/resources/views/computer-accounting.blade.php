@@ -16,13 +16,15 @@
 <section class="ag-page" id="top">
   <div class="ag-wrap">
     <p class="ag-kicker">حسابداری کامپیوتری</p>
-    <h1>حسابداری ویژهٔ صنف شما، با دستیار هوشمند فارسی</h1>
-    <p class="ag-lead ag-lead--wide">فاکتور، انبار، خزانه، حقوق، مالیات و سامانهٔ مؤدیان در یک نرم‌افزار؛ هر صنف منو و منطق حسابداری خودش را دارد. دستیار هوش مصنوعی داخل خود نرم‌افزار و بدون اینترنت کار می‌کند.</p>
+    <h1>حسابداری HDD Land؛ نسخهٔ جدا برای هر کسب‌وکار</h1>
+    @foreach((\App\Support\StudioSiteContent::catalog()['overview'] ?? []) as $line)
+      <p class="ag-lead ag-lead--wide">{{ $line }}</p>
+    @endforeach
     <div class="ag-actions">
-      <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دمو و مشاوره<i>←</i></a>
-      <span class="ag-btn ag-btn--line">تماس در واتس‌اپ · [[لینک واتس‌اپ]]</span>
+      <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست تست رایگان ۱۵ روزه<i>←</i></a>
+      <a class="ag-btn ag-btn--line" href="tel:01144447220">تماس: ۰۱۱۴۴۴۴۷۲۲۰</a>
     </div>
-    <p class="ag-note">نصب روی کامپیوتر و شبکهٔ خودتان · کار هم‌زمان چند کاربر · پشتیبانی [[مدت/نوع پشتیبانی]]</p>
+    <p class="ag-note">ویندوز، وب و شبکه روی سرور خودتان · تست رایگان ۱۵ روزه</p>
     @include('studio::accounting-hub-demos', ['n' => 1])
   </div>
 </section>
@@ -42,7 +44,12 @@
         </a>
       @endforeach
     </div>
-    <p class="ag-note">تعمیرگاه دارید؟ <a href="{{ url('/computer-accounting/technicians') }}">حسابداری تعمیرکاران</a> نسخهٔ کامپیوتری است. قبض آنلاین و کارتابل مشتری در <a href="{{ url('/accounting') }}">حسابداری وب</a> می‌ماند.</p>
+    <p class="ag-note">۱۱ برنامه نسخهٔ وب دارند. <a href="{{ url('/computer-accounting/web') }}">حسابداری تحت وب</a> همان دفتر را در مرورگر نشان می‌دهد. قبض آنلاین و کارتابل مشتری تعمیرگاه در <a href="{{ url('/accounting') }}">حسابداری وب تعمیرگاه</a> می‌ماند.</p>
+    <div class="ag-actions" style="margin-top:.8rem">
+      @foreach(\App\Support\StudioSiteContent::guideLinks() as $guide)
+        <a class="ag-btn ag-btn--line" href="{{ url($guide['url']) }}">{{ $guide['label'] }}</a>
+      @endforeach
+    </div>
   </div>
 </section>
 
@@ -192,7 +199,7 @@
   <div class="ag-wrap">
     <p class="ag-kicker">انتقال</p>
     <h2>اطلاعات قبلی‌تان را می‌آوریم</h2>
-    <p class="ag-lead ag-lead--wide">انتقال اطلاعات از نرم‌افزارهای هلو، آرتا و پیو؛ و ورود اطلاعات کالا و اشخاص از Excel. [[اگر نرم‌افزارهای دیگری را هم با خدمات انتقال پشتیبانی می‌کنید، این‌جا نام ببرید]]</p>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('data-migration')['intro'] ?? '' }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--line" href="{{ url('/computer-accounting/data-migration') }}">مراحل مهاجرت داده</a>
     </div>
@@ -206,8 +213,8 @@
     <div class="ag-stats">
       <div><b>۱۸ سال</b><span>طراحی نرم‌افزار</span></div>
       <div><b>۴۱۸۹</b><span>شمارهٔ ثبت شرکت</span></div>
-      <div><b>[[تعداد مشتری]]</b><span>مشتری</span></div>
-      <div><b>[[مدت پشتیبانی]]</b><span>پشتیبانی</span></div>
+      <div><b>۱۲</b><span>برنامهٔ حسابداری و اداری</span></div>
+      <div><b>۱۵ روز</b><span>تست رایگان</span></div>
     </div>
     <p class="ag-note">شرکت فراز نت آمل (سرزمین هارد) · شناسهٔ صنفی ۱۴۰۵۳۱۳۳۷۹</p>
   </div>

@@ -95,6 +95,10 @@
 @include('studio::accounting-migration')
 @endif
 
+@if($slug === 'accounting-guide')
+@include('studio::accounting-guide')
+@endif
+
 @if($slug === 'accounting-type')
 @include('studio::accounting-type')
 @endif

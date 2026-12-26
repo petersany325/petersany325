@@ -18,8 +18,8 @@
       <span>شرکتی</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ شرکتی</p>
-    <h1>نرم‌افزار حسابداری شرکتی؛ دفتر قانونی، حقوق، مالیات و بودجه در یک برنامه</h1>
-    <p class="ag-lead ag-lead--wide">برای شرکت‌هایی که حسابداری کامل می‌خواهند: سند و دفاتر قانونی، خزانه و چک، بازرگانی و انبار، حقوق و دستمزد، دارایی ثابت، سامانهٔ مؤدیان و دفتر دوم و بودجه، با دستیار هوش مصنوعی فارسی که بدون اینترنت کار می‌کند.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('corporate')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('corporate')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('corporate')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ شرکتی<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">مشاهدهٔ همهٔ امکانات</a>
@@ -147,6 +147,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'corporate'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

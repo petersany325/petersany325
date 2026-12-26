@@ -30,8 +30,8 @@
       <span>رستوران</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ رستوران</p>
-    <h1>نرم‌افزار رستوران؛ سالن، آشپزخانه و صندوق در یک برنامه</h1>
-    <p class="ag-lead ag-lead--wide">نمای سالن و میز، سفارش لمسی و سفارش گارسون با گوشی، منوی QR روی میز، صف آشپزخانه با هشدار تأخیر، رزرو، دلیوری و پیک، تأیید صندوق روزانه؛ و بهای تمام‌شدهٔ هر پرس از دستور پخت، با حسابداری کامل و سامانهٔ مؤدیان.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('restaurant')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('restaurant')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('restaurant')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نرم‌افزار رستوران<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -140,6 +140,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'restaurant'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

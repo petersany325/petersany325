@@ -313,6 +313,10 @@
   @include('theme-builder::storefront.partials.gallery', ['block' => \App\Support\StudioSoftwareShots::pair('editions')])
 @endif
 
+@if(($industry['slug'] ?? '') === 'technicians')
+  @include('studio::accounting-source', ['siteSlug' => 'technicians'])
+@endif
+
 <section class="ag-sec ag-sec--last" id="more">
   <div class="ag-wrap">
     <p class="ag-kicker">سایر صنوف</p>

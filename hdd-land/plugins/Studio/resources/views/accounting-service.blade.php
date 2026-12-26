@@ -26,8 +26,8 @@
       <span>خدماتی</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ خدماتی</p>
-    <h1>نرم‌افزار حسابداری خدماتی؛ قرارداد، فاکتور خدمات و سود هر نوع کار</h1>
-    <p class="ag-lead ag-lead--wide">قرارداد با مشتری و اقساطش را ثبت کنید و هر خدمت را با نرخ ساعتی یا مقطوع فاکتور کنید. بهای مستقیم هر خدمت را هم ثبت کنید تا بدانید کدام کار واقعاً سود می‌دهد. وصول مطالبات، چک و بانک، تیکت و گزارش کار روزانهٔ کارکنان، دارایی ثابت و سامانهٔ مؤدیان هم در همین برنامه است.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('service')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('service')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('service')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ خدماتی<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -131,6 +131,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'service'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

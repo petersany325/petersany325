@@ -36,6 +36,12 @@ class StudioProductMenus
                 ];
             }
         }
+        foreach (StudioSiteContent::guideLinks() as $guide) {
+            if (($guide['url'] ?? '') === '/computer-accounting/data-migration') {
+                continue;
+            }
+            $accKids[] = ['label' => $guide['label'], 'url' => $guide['url']];
+        }
         $accKids[] = ['label' => 'همه حسابداری‌های کامپیوتر', 'url' => '/computer-accounting'];
 
         $medKids = [];
@@ -81,6 +87,8 @@ class StudioProductMenus
             'label' => 'نرم‌افزار وب',
             'url' => '/accounting',
             'children' => [
+                ['label' => 'حسابداری تحت وب', 'url' => '/computer-accounting/web'],
+                ['label' => 'شبکه و کلاینت', 'url' => '/computer-accounting/network'],
                 ['label' => 'حسابداری وب تعمیرگاه', 'url' => '/accounting'],
                 ['label' => 'سایت مدیریت تعمیرگاه', 'url' => '/repair-shop'],
                 ['label' => 'کارتابل کارمندان', 'url' => '/repair-shop/staff-menu'],

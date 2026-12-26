@@ -30,8 +30,8 @@
       <span>اتوماسیون اداری</span>
     </p>
     <p class="ag-kicker">اتوماسیون اداری · نسخهٔ مستقل یا ماژول کنار حسابداری</p>
-    <h1>اتوماسیون اداری حسابداری HDD Land؛ نامه، دبیرخانه، کارتابل و پیگیری کارها</h1>
-    <p class="ag-lead ag-lead--wide">نامهٔ داخلی، وارده و صادره با شمارهٔ دبیرخانه و امضای داخلی با پین. کار را به همکار یا به یک نقش بسپارید، مهلت بگذارید و یادآوری بگیرید. گزارش کار روزانهٔ کارکنان و گزارش عملکرد هر کارمند و هر واحد هم در همین برنامه است. اگر حسابداری HDD Land را دارید، کار را به فاکتور و سند پیوند بدهید.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('automation')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('automation')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('automation')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی اتوماسیون اداری<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -136,6 +136,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'automation'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">

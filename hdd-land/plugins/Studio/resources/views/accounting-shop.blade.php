@@ -19,10 +19,10 @@
   $compare = [
       ['فاکتور، انبار، چک، اقساط، مؤدیان', '✓', '✓', '✓'],
       ['تخفیف‌های پلکانی و مشترکین', '✓', '✓', '✓'],
-      ['کارتخوان متصل (PC-POS)', '✓', '✓', '[[تأیید]]'],
+      ['کارتخوان متصل (PC-POS)', '✓', '✓', '✓'],
       ['صندوق فروش سریع (POS) و شیفت', '—', '✓', '—'],
       ['صندوق بدون اتصال، نمایشگر مشتری، کشوی پول', '—', '✓', '—'],
-      ['باشگاه مشتریان با امتیاز', '—', '✓', '—'],
+      ['باشگاه مشتریان با امتیاز', '✓', '✓', '—'],
       ['حقوق و دستمزد', '—', '✓', '✓'],
       ['قراردادها، دفتر دوم و بودجه', '—', '—', '✓'],
   ];
@@ -35,8 +35,8 @@
       <span>فروشگاهی</span>
     </p>
     <p class="ag-kicker">حسابداری کامپیوتری · نسخهٔ فروشگاهی</p>
-    <h1>نرم‌افزار حسابداری فروشگاهی؛ فاکتور سریع، انبار دقیق، سود واقعی هر کالا</h1>
-    <p class="ag-lead ag-lead--wide">فاکتور فروش و خرید با بارکد، انبار و موجودی، چک و اقساط، کارتخوان متصل به فاکتور، تخفیف‌های پلکانی و مشترکین، پیامک و سامانهٔ مؤدیان؛ و در پایان روز بدانید هر کالا چقدر سود داده است.</p>
+    <h1>{{ \App\Support\StudioSiteContent::editionForSite('shop')['title'] }}؛ {{ \App\Support\StudioSiteContent::editionForSite('shop')['tagline'] }}</h1>
+    <p class="ag-lead ag-lead--wide">{{ \App\Support\StudioSiteContent::editionForSite('shop')['intro'] }}</p>
     <div class="ag-actions">
       <a class="ag-btn ag-btn--on" href="{{ url('/contact') }}">درخواست دموی نسخهٔ فروشگاهی<i>←</i></a>
       <a class="ag-btn ag-btn--line" href="#features">همهٔ امکانات</a>
@@ -153,6 +153,8 @@
   </div>
 </section>
 <script type="application/ld+json">{!! json_encode($faqLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+
+@include('studio::accounting-source', ['siteSlug' => 'shop'])
 
 <section class="ag-sec ag-sec--last">
   <div class="ag-wrap">
