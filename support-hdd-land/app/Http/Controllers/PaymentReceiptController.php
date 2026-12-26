@@ -109,7 +109,9 @@ class PaymentReceiptController extends Controller
 
             $reception->recalculateTotals();
 
-            if ($reception->remainingAmount() === 0 && $reception->status === 'ready') {
+            if ($reception->remainingAmount() === 0
+                && $reception->status === 'ready'
+                && ! $reception->partnerCustomerExitBlockReason()) {
                 $reception->update([
                     'status' => 'delivered',
                     'delivered_at' => now(),

@@ -20,7 +20,7 @@
 
 <div class="p-ticket-list pad">
     @forelse($tickets as $t)
-        @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready'])
+        @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready' && $t->customerPortalCanPay()])
     @empty
         <div class="p-empty">قبضی در این وضعیت نیست.</div>
     @endforelse

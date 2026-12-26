@@ -38,7 +38,7 @@
     <h2>دستگاه‌های در جریان</h2>
     <div class="p-ticket-list">
         @forelse($open as $t)
-            @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready'])
+            @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready' && $t->customerPortalCanPay()])
         @empty
             <div class="p-empty">دستگاه بازی ندارید.</div>
         @endforelse

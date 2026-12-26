@@ -19,9 +19,14 @@ class MessageController extends Controller
         $messages = CustomerMessage::query()
             ->with('reception')
             ->where('customer_id', $customer->id)
+            ->where(function ($query) {
+                $query->whereNull('reception_id')
+                    ->orWhereHas('reception', fn ($reception) => $reception->visibleInCustomerPortal());
+            })
             ->latest('id')
             ->paginate(20);
         $tickets = $customer->receptions()
+            ->visibleInCustomerPortal()
             ->where('status', '!=', 'cancelled')
             ->latest('id')
             ->limit(40)
@@ -42,6 +47,7 @@ class MessageController extends Controller
         $receptionId = $data['reception_id'] ?? null;
         if ($receptionId) {
             $owns = Reception::query()
+                ->visibleInCustomerPortal()
                 ->where('id', $receptionId)
                 ->where('customer_id', $customer->id)
                 ->exists();

@@ -30,7 +30,9 @@
     @if($ticket->status === 'ready')
         <div class="p-ticket-pay">
             <span>مانده: <b>{{ number_format($ticket->remainingAmount()) }}</b> تومان</span>
-            <em>لینک پرداخت ←</em>
+            @if($ticket->customerPortalCanPay())
+                <em>لینک پرداخت ←</em>
+            @endif
         </div>
     @endif
 </a>

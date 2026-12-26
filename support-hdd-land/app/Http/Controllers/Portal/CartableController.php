@@ -31,6 +31,7 @@ class CartableController extends Controller
         ];
 
         $ready = $customer->receptions()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', 'ready')
             ->latest('id')
@@ -38,6 +39,7 @@ class CartableController extends Controller
             ->get();
 
         $recent = $customer->receptions()
+            ->visibleInCustomerPortal()
             ->withCount('parts')
             ->whereNotIn('status', ['cancelled'])
             ->latest('id')
@@ -53,7 +55,7 @@ class CartableController extends Controller
         $status = (string) $request->query('status', '');
         $allowed = array_keys(Reception::STATUSES);
 
-        $query = $customer->receptions()->withCount('parts')->latest('id');
+        $query = $customer->receptions()->visibleInCustomerPortal()->withCount('parts')->latest('id');
         if ($status !== '' && in_array($status, $allowed, true)) {
             $query->where('status', $status);
         } else {
@@ -63,7 +65,9 @@ class CartableController extends Controller
 
         $tickets = $query->paginate(12)->withQueryString();
         $title = $status !== '' ? (Reception::STATUSES[$status] ?? 'قبض‌ها') : 'همه قبض‌ها';
-        $payLinks = PaymentGateways::active();
+        $payLinks = $tickets->contains(fn (Reception $ticket) => $ticket->status === 'ready' && $ticket->customerPortalCanPay())
+            ? PaymentGateways::active()
+            : [];
 
         return view('portal.tickets', compact('customer', 'tickets', 'status', 'title', 'payLinks'));
     }
@@ -77,6 +81,7 @@ class CartableController extends Controller
         if ($q !== '') {
             $like = '%'.$q.'%';
             $tickets = $customer->receptions()
+                ->visibleInCustomerPortal()
                 ->withCount('parts')
                 ->where(function ($w) use ($like, $q) {
                     $w->where('ticket_no', 'like', $like)
@@ -101,6 +106,7 @@ class CartableController extends Controller
     {
         $customer = $this->customer($request);
         abort_unless((int) $reception->customer_id === (int) $customer->id, 404);
+        abort_if($reception->isHiddenFromCustomerPortal(), 404);
 
         $reception->load([
             'parts', 'payments', 'faultType', 'technician', 'custodyTechnician',
@@ -109,7 +115,9 @@ class CartableController extends Controller
             'statusLogs' => fn ($q) => $q->with('actor')->latest('id')->limit(40),
             'handoffs' => fn ($q) => $q->with('toTechnician')->where('status', 'accepted')->latest('id')->limit(12),
         ]);
-        $payLinks = $reception->status === 'ready' ? PaymentGateways::active() : [];
+        $payLinks = $reception->status === 'ready' && $reception->customerPortalCanPay()
+            ? PaymentGateways::active()
+            : [];
         $smsLogs = \App\Models\SmsLog::query()
             ->with('rule')
             ->where('reception_id', $reception->id)
@@ -132,11 +140,13 @@ class CartableController extends Controller
         $stats = $this->stats($customer);
 
         $byStatus = $customer->receptions()
+            ->visibleInCustomerPortal()
             ->select('status', DB::raw('count(*) as c'))
             ->groupBy('status')
             ->pluck('c', 'status');
 
         $open = $customer->receptions()
+            ->visibleInCustomerPortal()
             ->withCount('parts')
             ->whereIn('status', ['received', 'repairing', 'waiting_part', 'ready'])
             ->latest('id')
@@ -153,6 +163,7 @@ class CartableController extends Controller
         $query = CostApproval::query()
             ->with(['reception'])
             ->where('customer_id', $customer->id)
+            ->whereHas('reception', fn ($q) => $q->visibleInCustomerPortal())
             ->latest('id');
 
         if ($status === 'pending') {
@@ -176,6 +187,7 @@ class CartableController extends Controller
         abort_unless((int) $approval->customer_id === (int) $customer->id, 404);
 
         $approval->load(['reception']);
+        abort_if($approval->reception?->isHiddenFromCustomerPortal(), 404);
         $smsLogs = SmsLog::query()
             ->where(function ($q) use ($approval, $customer) {
                 $q->where('cost_approval_id', $approval->id)
@@ -197,11 +209,13 @@ class CartableController extends Controller
         $customer = $this->customer($request);
         $payLinks = PaymentGateways::active();
         $ready = $customer->receptions()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', 'ready')
             ->latest('id')
             ->get();
         $payable = $customer->receptions()
+            ->customerPortalPayable()
             ->withCount('parts')
             ->where('status', '!=', 'cancelled')
             ->whereColumn('total_amount', '>', 'paid_amount')
@@ -226,7 +240,7 @@ class CartableController extends Controller
      */
     private function stats(Customer $customer): array
     {
-        $base = $customer->receptions();
+        $base = $customer->receptions()->visibleInCustomerPortal();
 
         return [
             'total' => (clone $base)->where('status', '!=', 'cancelled')->count(),

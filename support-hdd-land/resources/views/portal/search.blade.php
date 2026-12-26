@@ -23,7 +23,7 @@
         <div class="p-empty">عبارت جستجو را وارد کنید.</div>
     @else
         @forelse($tickets as $t)
-            @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready'])
+            @include('portal._ticket-card', ['ticket' => $t, 'highlightPay' => $t->status === 'ready' && $t->customerPortalCanPay()])
         @empty
             <div class="p-empty">نتیجه‌ای برای «{{ $q }}» پیدا نشد.</div>
         @endforelse

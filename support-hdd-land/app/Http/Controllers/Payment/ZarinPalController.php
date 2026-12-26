@@ -23,8 +23,12 @@ class ZarinPalController extends Controller
         $source = 'staff';
         $portalCustomerId = $request->session()->get('portal_customer_id');
 
-        if ($portalCustomerId) {
-            abort_unless((int) $reception->customer_id === (int) $portalCustomerId, 403);
+        if ($request->routeIs('portal.zarinpal.start')) {
+            abort_unless($portalCustomerId && (int) $reception->customer_id === (int) $portalCustomerId, 403);
+            abort_if($reception->isHiddenFromCustomerPortal(), 404);
+            if (! $reception->customerPortalCanPay()) {
+                return back()->withErrors(['payment' => $reception->partnerCustomerExitBlockReason() ?: 'پرداخت این قبض از کارتابل مشتری ممکن نیست.']);
+            }
             $source = 'portal';
         } elseif (! Auth::check()) {
             return redirect()->route('gate');
@@ -131,7 +135,9 @@ class ZarinPalController extends Controller
 
                 $reception->recalculateTotals();
 
-                if ($reception->remainingAmount() === 0 && $reception->status === 'ready') {
+                if ($reception->remainingAmount() === 0
+                    && $reception->status === 'ready'
+                    && ! $reception->partnerCustomerExitBlockReason()) {
                     $reception->update([
                         'status' => 'delivered',
                         'delivered_at' => now(),
