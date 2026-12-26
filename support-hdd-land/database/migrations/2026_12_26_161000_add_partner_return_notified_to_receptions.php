@@ -17,12 +17,6 @@ return new class extends Migration
                 $table->boolean('partner_return_notified')->default(false)->after('partner_returned_at');
             }
         });
-
-        if (Schema::hasColumn('receptions', 'partner_return_notified')) {
-            \Illuminate\Support\Facades\DB::table('receptions')
-                ->where('partner_approval_status', 'returned_to_origin')
-                ->update(['partner_return_notified' => true]);
-        }
     }
 
     public function down(): void
