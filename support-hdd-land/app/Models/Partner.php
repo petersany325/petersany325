@@ -77,7 +77,7 @@ class Partner extends Model
             : null;
 
         if ($existing && $this->isDedicatedAccountingCustomer($existing, $dedicatedPhone)) {
-            return $this->keepDedicatedCustomer($existing);
+            return $this->keepDedicatedCustomer($existing, $dedicatedPhone);
         }
 
         $customer = Customer::withTrashed()
@@ -87,7 +87,7 @@ class Partner extends Model
             ->first();
 
         if ($customer) {
-            $customer = $this->keepDedicatedCustomer($customer);
+            $customer = $this->keepDedicatedCustomer($customer, $dedicatedPhone);
         } else {
             $customer = Customer::query()->create([
                 'name' => $this->displayName(),
@@ -113,17 +113,30 @@ class Partner extends Model
             return true;
         }
 
-        return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار');
-    }
-
-    private function keepDedicatedCustomer(Customer $customer): Customer
-    {
-        if ($customer->trashed()) {
-            $customer->restore();
+        if ($this->isDeletionRewrittenPhone($customer)) {
+            return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار')
+                || $this->customerIsExclusiveToPartner($customer);
         }
 
-        if ($customer->name !== $this->displayName()) {
-            $customer->update(['name' => $this->displayName()]);
+        // Staff may edit the dedicated phone; keep that row only while it stays this partner's account.
+        return str_starts_with(trim((string) $customer->notes), 'همکار لایسنس‌دار')
+            && $this->customerIsExclusiveToPartner($customer);
+    }
+
+    private function keepDedicatedCustomer(Customer $customer, string $dedicatedPhone): Customer
+    {
+        $updates = [];
+
+        if ($customer->trashed()) {
+            $customer->restore();
+            $updates['phone'] = $dedicatedPhone;
+            $updates['name'] = $this->displayName();
+        } elseif ($this->isDeletionRewrittenPhone($customer)) {
+            $updates['phone'] = $dedicatedPhone;
+        }
+
+        if ($updates !== []) {
+            $customer->update($updates);
         }
 
         if ((int) $this->customer_id !== (int) $customer->id) {
@@ -132,6 +145,32 @@ class Partner extends Model
         }
 
         return $customer;
+    }
+
+    private function isDeletionRewrittenPhone(Customer $customer): bool
+    {
+        return str_starts_with((string) $customer->phone, 'del'.$customer->id.'_');
+    }
+
+    private function customerIsExclusiveToPartner(Customer $customer): bool
+    {
+        $otherPartner = static::query()
+            ->where('customer_id', $customer->id)
+            ->where('id', '!=', $this->id)
+            ->exists();
+        if ($otherPartner) {
+            return false;
+        }
+
+        return ! Reception::withTrashed()
+            ->where('customer_id', $customer->id)
+            ->where(function ($query) {
+                $query->whereNull('partner_id')
+                    ->orWhere('partner_id', '!=', $this->id)
+                    ->orWhereNull('partner_receipt_role')
+                    ->orWhere('partner_receipt_role', '!=', Reception::PARTNER_ROLE_SECONDARY);
+            })
+            ->exists();
     }
 
     private function accountingCustomerNotes(): string
