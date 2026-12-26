@@ -244,6 +244,14 @@ class LicenseNetworkApiController extends Controller
         if ($row->status === NetworkReferral::STATUS_RETURNED) {
             return response()->json(['ok' => true, 'status' => $row->status]);
         }
+        if (in_array($row->status, [NetworkReferral::STATUS_PENDING, NetworkReferral::STATUS_AWAITING], true)) {
+            $row->update([
+                'status' => NetworkReferral::STATUS_ACCEPTED,
+                'dest_receipt_no' => $data['dest_receipt_no'] ?? $row->dest_receipt_no,
+                'decided_at' => now(),
+            ]);
+            $row->refresh();
+        }
         if ($row->status !== NetworkReferral::STATUS_ACCEPTED) {
             return response()->json(['ok' => false, 'message' => 'فقط ارجاع تأییدشده قابل برگشت است.', 'status' => $row->status], 409);
         }

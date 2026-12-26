@@ -127,8 +127,18 @@ class Reception extends Model
      * Destination shop may return device to origin partner only after:
      * repair finished (ready/unrepairable), cost decided, accounting settled, desk custody.
      */
+    public function canRetryPartnerReturnNotify(): bool
+    {
+        return $this->isPartnerInbound()
+            && ! $this->isPartnerSecondary()
+            && $this->partner_approval_status === 'returned_to_origin';
+    }
+
     public function canReturnToPartner(): bool
     {
+        if ($this->canRetryPartnerReturnNotify()) {
+            return true;
+        }
         if (! $this->isPartnerInbound() || $this->partner_approval_status !== 'approved') {
             return false;
         }
@@ -200,6 +210,9 @@ class Reception extends Model
     public function partnerReturnBlockReason(): ?string
     {
         if ($this->canReturnToPartner()) {
+            return null;
+        }
+        if ($this->canRetryPartnerReturnNotify()) {
             return null;
         }
         if (! $this->isPartnerInbound() || $this->partner_approval_status !== 'approved') {

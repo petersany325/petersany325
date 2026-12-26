@@ -10,13 +10,14 @@ class Partner extends Model
 {
     protected $fillable = [
         'name', 'phone', 'address', 'shop_name', 'org_name', 'code', 'domain', 'license_key', 'source',
-        'notes', 'is_active', 'customer_id', 'last_synced_at',
+        'notes', 'is_active', 'manual_inactive', 'customer_id', 'last_synced_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'manual_inactive' => 'boolean',
             'last_synced_at' => 'datetime',
         ];
     }

@@ -55,7 +55,7 @@ class PartnerReferralController extends Controller
             ->latest('id')->limit(80)->get();
 
         $inbound = (clone $base)->where('partner_flow', Reception::PARTNER_FLOW_INBOUND)
-            ->where('partner_approval_status', 'approved')
+            ->whereIn('partner_approval_status', ['approved', 'returned_to_origin'])
             ->whereNotIn('status', ['delivered', 'cancelled'])
             ->latest('id')->limit(80)->get();
 
@@ -66,7 +66,7 @@ class PartnerReferralController extends Controller
         $ready = (clone $base)->where(function ($q) {
             $q->where(function ($i) {
                 $i->where('partner_flow', Reception::PARTNER_FLOW_INBOUND)
-                    ->where('partner_approval_status', 'approved')
+                    ->whereIn('partner_approval_status', ['approved', 'returned_to_origin'])
                     ->whereIn('status', ['ready', 'unrepairable', 'delivered']);
             })->orWhere(function ($o) {
                 $o->where('partner_flow', Reception::PARTNER_FLOW_RETURNED)
@@ -406,7 +406,7 @@ class PartnerReferralController extends Controller
     public function markReturned(Request $request, Reception $reception): RedirectResponse
     {
         // Destination shop: return repaired device/receipt to originating colleague.
-        if ($reception->isPartnerInbound() && $reception->partner_approval_status === 'approved') {
+        if ($reception->isPartnerInbound() && in_array((string) $reception->partner_approval_status, ['approved', 'returned_to_origin'], true)) {
             $result = $this->network->returnToOrigin($reception);
 
             return back()->with($result['ok'] ? 'success' : 'error', $result['message']);

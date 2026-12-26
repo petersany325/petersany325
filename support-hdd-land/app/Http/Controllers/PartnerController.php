@@ -70,17 +70,26 @@ class PartnerController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
         // Network identity fields stay synced from licenses; only local notes/active override.
-        $partner->update([
+        $active = $request->boolean('is_active', $partner->is_active);
+        $payload = [
             'notes' => $data['notes'] ?? $partner->notes,
-            'is_active' => $request->boolean('is_active', $partner->is_active),
-        ]);
+            'is_active' => $active,
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('partners', 'manual_inactive')) {
+            $payload['manual_inactive'] = ! $active;
+        }
+        $partner->update($payload);
 
         return redirect()->route('partners.index')->with('success', 'یادداشت همکار ذخیره شد.');
     }
 
     public function destroy(Partner $partner): RedirectResponse
     {
-        $partner->update(['is_active' => false]);
+        $payload = ['is_active' => false];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('partners', 'manual_inactive')) {
+            $payload['manual_inactive'] = true;
+        }
+        $partner->update($payload);
 
         return back()->with('success', 'همکار در فهرست محلی غیرفعال شد (از شبکه لایسنس حذف نمی‌شود).');
     }

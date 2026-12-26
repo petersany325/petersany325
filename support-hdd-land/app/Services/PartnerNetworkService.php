@@ -11,6 +11,7 @@ use App\Models\Reception;
 use App\Support\LicenseStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -75,6 +76,11 @@ class PartnerNetworkService
             if ($isNew) {
                 $partner->is_active = true;
                 $partner->notes = 'همکار شبکه — نمایش با اسم مجموعه (سریال لایسنس مخفی است)';
+                if ($this->partnersHaveManualInactive()) {
+                    $partner->manual_inactive = false;
+                }
+            } elseif ($this->partnersHaveManualInactive() && ! $partner->manual_inactive) {
+                $partner->is_active = true;
             }
             $partner->save();
             $partner->ensureCustomer();
@@ -390,7 +396,7 @@ class PartnerNetworkService
             'status' => 'received',
             'received_at' => $reception->received_at ?: now(),
         ]);
-        $this->decideRemote($reception, true);
+        $decided = $this->decideRemote($reception, true);
 
         $secondaryNo = null;
         try {
@@ -408,6 +414,9 @@ class PartnerNetworkService
             $msg .= ' قبض ثانویه حسابداری همکار «'.$secondaryNo.'» ساخته شد.';
         }
         $msg .= ' ادامه تعمیر طبق روند داخلی؛ برگشت فقط بعد از هزینه + حسابداری/خروج.';
+        if (! $decided) {
+            $msg .= ' اعلام تأیید به شبکه ناموفق بود؛ هنگام برگشت دوباره تلاش می‌شود.';
+        }
 
         return ['ok' => true, 'message' => $msg];
     }
@@ -494,9 +503,14 @@ class PartnerNetworkService
             'partner_returned_at' => now(),
             'status' => 'cancelled',
         ]);
-        $this->decideRemote($reception, false, $reason);
+        $decided = $this->decideRemote($reception, false, $reason);
 
-        return ['ok' => true, 'message' => 'قبض رد شد و به همکار مبدأ برگشت.'];
+        return [
+            'ok' => true,
+            'message' => $decided
+                ? 'قبض رد شد و به همکار مبدأ برگشت.'
+                : 'قبض در این مجموعه رد شد، اما اعلام رد به شبکه ناموفق بود.',
+        ];
     }
 
     /**
@@ -509,7 +523,7 @@ class PartnerNetworkService
         if ($reception->isPartnerInbound()
             && ! $reception->isPartnerSecondary()
             && $reception->partner_approval_status === 'returned_to_origin') {
-            if (! $this->notifyReturned($reception)) {
+            if (! $this->ensureReferralAccepted($reception) || ! $this->notifyReturned($reception)) {
                 return ['ok' => false, 'message' => 'برگشت در این مجموعه ثبت شده، اما اعلام به شبکه ناموفق بود. دوباره تلاش کنید.'];
             }
 
@@ -518,6 +532,10 @@ class PartnerNetworkService
 
         if ($reason = $reception->partnerReturnBlockReason()) {
             return ['ok' => false, 'message' => $reason];
+        }
+
+        if (! $this->ensureReferralAccepted($reception)) {
+            return ['ok' => false, 'message' => 'تأیید ارجاع در شبکه ثبت نشد. قبض هنوز برگشت‌خورده ثبت نشد.'];
         }
 
         if (! $this->notifyReturned($reception)) {
@@ -849,37 +867,92 @@ class PartnerNetworkService
         }
     }
 
-    private function decideRemote(Reception $reception, bool $accept, string $reason = ''): void
+    private function decideRemote(Reception $reception, bool $accept, string $reason = ''): bool
     {
         $uuid = (string) $reception->partner_network_ref;
         if ($uuid === '') {
-            return;
+            return false;
         }
+        $wanted = $accept ? NetworkReferral::STATUS_ACCEPTED : NetworkReferral::STATUS_REJECTED;
         if ($this->isSellerHub()) {
-            NetworkReferral::query()->where('uuid', $uuid)->update([
-                'status' => $accept ? NetworkReferral::STATUS_ACCEPTED : NetworkReferral::STATUS_REJECTED,
+            $row = NetworkReferral::query()->where('uuid', $uuid)->first();
+            if (! $row) {
+                return false;
+            }
+            if ($row->status === $wanted || ($accept && $row->status === NetworkReferral::STATUS_RETURNED)) {
+                return true;
+            }
+            if (! in_array($row->status, [NetworkReferral::STATUS_PENDING, NetworkReferral::STATUS_AWAITING], true)) {
+                return false;
+            }
+            $row->update([
+                'status' => $wanted,
                 'reject_reason' => $accept ? null : ($reason !== '' ? $reason : 'رد شد'),
                 'dest_receipt_no' => $accept ? $reception->receipt_no : null,
                 'decided_at' => now(),
             ]);
 
-            return;
+            return true;
         }
         $auth = $this->licenseAuthPayload();
         if ($auth === null) {
-            return;
+            return false;
         }
         $server = rtrim((string) config('license.server'), '/');
         try {
-            Http::timeout(25)->asForm()->acceptJson()->post($server.'/license/network/referrals/decide', array_merge($auth, [
+            $response = Http::timeout(25)->asForm()->acceptJson()->post($server.'/license/network/referrals/decide', array_merge($auth, [
                 'uuid' => $uuid,
                 'decision' => $accept ? 'accepted' : 'rejected',
                 'reject_reason' => $reason,
                 'dest_receipt_no' => (string) $reception->receipt_no,
             ]));
+            $json = $response->json();
+
+            return is_array($json) && ($json['ok'] ?? false) === true;
         } catch (Throwable $e) {
             Log::warning('partner_decide_failed', ['uuid' => $uuid, 'error' => $e->getMessage()]);
+
+            return false;
         }
+    }
+
+    private function ensureReferralAccepted(Reception $reception): bool
+    {
+        $uuid = (string) $reception->partner_network_ref;
+        if ($uuid === '') {
+            return false;
+        }
+        if ($this->isSellerHub()) {
+            $row = NetworkReferral::query()->where('uuid', $uuid)->first();
+            if (! $row) {
+                return false;
+            }
+            if (in_array($row->status, [NetworkReferral::STATUS_ACCEPTED, NetworkReferral::STATUS_RETURNED], true)) {
+                return true;
+            }
+
+            return $this->decideRemote($reception, true);
+        }
+        $info = $this->fetchReferralStatusInfo($uuid);
+        $status = (string) ($info['status'] ?? '');
+        if (in_array($status, [NetworkReferral::STATUS_ACCEPTED, NetworkReferral::STATUS_RETURNED], true)) {
+            return true;
+        }
+        if ($status !== '' && ! in_array($status, [NetworkReferral::STATUS_PENDING, NetworkReferral::STATUS_AWAITING], true)) {
+            return false;
+        }
+
+        return $this->decideRemote($reception, true);
+    }
+
+    private function partnersHaveManualInactive(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = Schema::hasTable('partners') && Schema::hasColumn('partners', 'manual_inactive');
+        }
+
+        return $has;
     }
 
     /** @param  array{status?:string,reject_reason?:string,dest_receipt_no?:string}  $info */
@@ -972,6 +1045,14 @@ class PartnerNetworkService
             if ($row->status === NetworkReferral::STATUS_RETURNED) {
                 return true;
             }
+            if (in_array($row->status, [NetworkReferral::STATUS_PENDING, NetworkReferral::STATUS_AWAITING], true)) {
+                $row->update([
+                    'status' => NetworkReferral::STATUS_ACCEPTED,
+                    'dest_receipt_no' => $reception->receipt_no,
+                    'decided_at' => now(),
+                ]);
+                $row->refresh();
+            }
             if ($row->status !== NetworkReferral::STATUS_ACCEPTED) {
                 return false;
             }
@@ -1022,6 +1103,9 @@ class PartnerNetworkService
         if (! $partner) {
             $partner = new Partner();
         }
+        $keepInactive = $partner->exists
+            && $this->partnersHaveManualInactive()
+            && (bool) $partner->manual_inactive;
         $partner->fill([
             'name' => $name,
             'org_name' => $name,
@@ -1031,9 +1115,9 @@ class PartnerNetworkService
             'license_key' => null,
             'code' => $domain !== '' ? $domain : $name,
             'source' => 'license',
-            'is_active' => true,
+            'is_active' => $keepInactive ? false : true,
             'last_synced_at' => now(),
-            'notes' => 'همکار شبکه — اسم مجموعه',
+            'notes' => $partner->exists ? $partner->notes : 'همکار شبکه — اسم مجموعه',
         ]);
         $partner->save();
         $partner->ensureCustomer();

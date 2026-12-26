@@ -114,11 +114,11 @@
                                 <button class="btn btn-danger" type="submit">رد قبض</button>
                             </form>
                         @endif
-                        @if($r->partner_flow === 'inbound' && $r->partner_approval_status === 'approved')
+                        @if($r->partner_flow === 'inbound' && in_array($r->partner_approval_status, ['approved', 'returned_to_origin'], true))
                             @if($r->canReturnToPartner())
-                                <form method="POST" action="{{ route('partners.mark-returned', $r) }}" onsubmit="return confirm('ارجاع برگشت به همکار اول ثبت شود؟');">
+                                <form method="POST" action="{{ route('partners.mark-returned', $r) }}" onsubmit="return confirm('{{ $r->canRetryPartnerReturnNotify() ? 'اعلام برگشت به شبکه دوباره انجام شود؟' : 'ارجاع برگشت به همکار اول ثبت شود؟' }}');">
                                     @csrf
-                                    <button class="btn btn-secondary" type="submit">ارجاع برگشت به همکار اول</button>
+                                    <button class="btn btn-secondary" type="submit">{{ $r->canRetryPartnerReturnNotify() ? 'تلاش دوباره اعلام برگشت' : 'ارجاع برگشت به همکار اول' }}</button>
                                 </form>
                             @else
                                 <span class="muted" style="font-size:10.5px;max-width:180px;display:inline-block;">{{ $r->partnerReturnBlockReason() }}</span>
