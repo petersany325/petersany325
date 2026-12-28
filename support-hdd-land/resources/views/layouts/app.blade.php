@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" @auth data-user-id="{{ auth()->id() }}" @endauth>
 <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=erp11">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=erp12">
     <script>
     (function () {
         try {
@@ -28,6 +28,13 @@
             document.documentElement.setAttribute('data-ui-mode', mode);
         } catch (e) {
             document.documentElement.setAttribute('data-ui-mode', 'desktop');
+        }
+        try {
+            if (window !== window.top) {
+                document.documentElement.classList.add('in-frame');
+            }
+        } catch (e2) {
+            document.documentElement.classList.add('in-frame');
         }
     })();
     </script>
@@ -124,17 +131,58 @@
     </div>
 
     {{-- نوار ابزار --}}
+    @php
+        $dockEnabled = auth()->user()->ui_shortcuts_enabled !== false;
+        $dockStripItems = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+            ? \App\Support\StaffShortcutDock::forUser(auth()->user())
+            : [];
+        $dockSaveUrl = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+            ? route('profile.shortcuts')
+            : null;
+    @endphp
     <div class="app-toolbar">
         <div class="page-caption">@yield('page_title', 'میز کار')</div>
-        <div class="user-chip desktop-only">
-            <div class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</div>
-            <div>{{ auth()->user()->name }}</div>
+        <div class="app-toolbar-actions">
+            <div class="user-chip desktop-only">
+                <div class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</div>
+                <div>{{ auth()->user()->name }}</div>
+            </div>
+            @if($dockSaveUrl)
+            <label class="sc-dock-switch" title="روشن/خاموش میانبر" data-sc-switch
+                   data-save-url="{{ $dockSaveUrl }}">
+                <span class="sc-dock-switch-txt">میانبر</span>
+                <input type="checkbox" data-sc-toggle {{ $dockEnabled ? 'checked' : '' }} aria-label="فعال‌سازی میانبر">
+                <span class="sc-dock-switch-ui" aria-hidden="true">
+                    <span class="sc-dock-switch-knob"></span>
+                    <span class="sc-dock-switch-on">ON</span>
+                    <span class="sc-dock-switch-off">OFF</span>
+                </span>
+            </label>
+            <button type="button" class="btn btn-secondary sc-dock-menu-btn" data-sc-open-editor title="افزودن، حذف و ویرایش میانبر">میانبرها</button>
+            @endif
+            <button type="button" class="btn btn-ghost mobile-only staff-more-btn" data-staff-drawer-open>منوها</button>
         </div>
-        <button type="button" class="btn btn-ghost mobile-only staff-more-btn" data-staff-drawer-open>منوها</button>
     </div>
+    <div class="mdi-tabs desktop-only" data-mdi-tabs hidden aria-label="تب گزینه‌های باز"></div>
+    @if($dockSaveUrl)
+    <div class="sc-dock-mobile-strip mobile-only {{ $dockEnabled ? '' : 'is-off' }}" aria-label="میانبرها" data-sc-mobile-strip @if(! $dockEnabled) hidden @endif>
+        @foreach($dockStripItems as $item)
+            <a href="{{ $item['url'] }}"
+               class="sc-dock-btn tone-{{ $item['tone'] }} {{ !empty($item['active']) ? 'is-on' : '' }}"
+               title="{{ $item['label'] }}">
+                <span class="sc-dock-ico">{{ $item['mark'] }}</span>
+                <span class="sc-dock-lbl">{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+        <button type="button" class="sc-dock-btn sc-dock-edit" data-sc-open-editor title="ویرایش میانبر">
+            <span class="sc-dock-ico">＋</span>
+            <span class="sc-dock-lbl">میانبر</span>
+        </button>
+    </div>
+    @endif
 
-    <div class="app-workspace">
-        <div class="win-frame">
+    <div class="app-workspace" data-mdi-workspace>
+        <div class="win-frame" data-mdi-home>
             <div class="win-titlebar desktop-only">
                 <div>
                     @hasSection('window_title')
@@ -150,6 +198,7 @@
                 @yield('content')
             </div>
         </div>
+        <div class="mdi-stage" data-mdi-stage hidden></div>
     </div>
 
     <div class="app-statusbar desktop-only">
@@ -171,6 +220,10 @@
             <small>بیشتر</small>
         </button>
     </nav>
+
+    @if($dockSaveUrl)
+        @include('partials.staff-shortcut-dock')
+    @endif
 
     {{-- کشوی همه منوها (موبایل) --}}
     <div class="staff-drawer" id="staff-drawer" hidden>
@@ -233,7 +286,8 @@
 @else
     @yield('content')
 @endauth
-<script src="{{ asset('js/app.js') }}?v=erp6"></script>
+<script src="{{ asset('js/app.js') }}?v=erp7"></script>
+<script src="{{ asset('js/staff-mdi.js') }}?v=3"></script>
 <script>
 (function () {
     var bar = document.getElementById('win-menubar');

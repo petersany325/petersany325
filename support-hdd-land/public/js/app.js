@@ -1162,6 +1162,310 @@
         });
     }
 
+    function cssEscape(value) {
+        var text = String(value == null ? '' : value);
+        if (window.CSS && typeof CSS.escape === 'function') return CSS.escape(text);
+        return text.replace(/"/g, '');
+    }
+
+    function initStaffShortcutDock() {
+        var dock = document.querySelector('[data-sc-dock]');
+        var editor = document.querySelector('[data-sc-editor]');
+        var toggle = document.querySelector('[data-sc-toggle]');
+        var mobileStrip = document.querySelector('[data-sc-mobile-strip]');
+        var switchEl = document.querySelector('[data-sc-switch]');
+        var saveUrl = (dock && dock.getAttribute('data-save-url'))
+            || (switchEl && switchEl.getAttribute('data-save-url'))
+            || '';
+        if (!dock && !toggle) return;
+
+        var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+        var max = parseInt((dock && dock.getAttribute('data-max')) || '10', 10) || 10;
+        var catalogRoot = editor ? editor.querySelector('[data-sc-catalog]') : null;
+        var pinnedRoot = editor ? editor.querySelector('[data-sc-pinned]') : null;
+        var emptyEl = editor ? editor.querySelector('[data-sc-empty]') : null;
+        var filterInput = editor ? editor.querySelector('[data-sc-filter]') : null;
+        var countEl = editor ? editor.querySelector('[data-sc-count]') : null;
+
+        function catalogRow(id) {
+            if (!catalogRoot || !id) return null;
+            return catalogRoot.querySelector('[data-sc-row][data-sc-id="' + cssEscape(id) + '"]');
+        }
+
+        function pinRows() {
+            if (!pinnedRoot) return [];
+            return Array.prototype.slice.call(pinnedRoot.querySelectorAll('[data-sc-pin-row]'));
+        }
+
+        function selectedItems() {
+            return pinRows().map(function (row) {
+                var id = row.getAttribute('data-sc-id') || '';
+                var input = row.querySelector('[data-sc-label]');
+                var label = input ? String(input.value || '').trim() : '';
+                var def = row.getAttribute('data-default-label') || '';
+                if (label === def) label = '';
+                return { id: id, label: label };
+            }).filter(function (item) { return !!item.id; });
+        }
+
+        function selectedIds() {
+            return selectedItems().map(function (item) { return item.id; });
+        }
+
+        function syncRowState(row) {
+            if (!row) return;
+            var cb = row.querySelector('[data-sc-pin]');
+            row.classList.toggle('is-on', !!(cb && cb.checked));
+        }
+
+        function syncCount() {
+            var n = selectedIds().length;
+            if (countEl) countEl.textContent = String(n);
+            if (emptyEl) emptyEl.hidden = n > 0;
+        }
+
+        function setCatalogChecked(id, on) {
+            var row = catalogRow(id);
+            if (!row) return;
+            var cb = row.querySelector('[data-sc-pin]');
+            if (cb) cb.checked = !!on;
+            syncRowState(row);
+        }
+
+        function makePinRow(meta) {
+            var row = document.createElement('div');
+            row.className = 'sc-dock-pin-row';
+            row.setAttribute('data-sc-pin-row', '');
+            row.setAttribute('data-sc-id', meta.id);
+            row.setAttribute('data-default-label', meta.label);
+            row.setAttribute('data-mark', meta.mark);
+            row.setAttribute('data-tone', meta.tone);
+
+            var ico = document.createElement('span');
+            ico.className = 'sc-dock-ico tone-' + meta.tone;
+            ico.textContent = meta.mark;
+            row.appendChild(ico);
+
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'sc-dock-pin-label';
+            input.setAttribute('data-sc-label', '');
+            input.maxLength = 40;
+            input.value = meta.label;
+            input.setAttribute('aria-label', 'نام میانبر ' + meta.label);
+            row.appendChild(input);
+
+            var actions = document.createElement('div');
+            actions.className = 'sc-dock-pin-actions';
+            actions.innerHTML = '<button type="button" class="btn btn-ghost" data-sc-move="-1" title="بالا">↑</button>'
+                + '<button type="button" class="btn btn-ghost" data-sc-move="1" title="پایین">↓</button>'
+                + '<button type="button" class="btn btn-ghost" data-sc-remove title="حذف میانبر">حذف</button>';
+            row.appendChild(actions);
+            return row;
+        }
+
+        function addPin(id) {
+            if (!pinnedRoot || !id) return;
+            if (pinnedRoot.querySelector('[data-sc-pin-row][data-sc-id="' + cssEscape(id) + '"]')) return;
+            if (selectedIds().length >= max) {
+                alert('حداکثر ' + max + ' میانبر می‌توانید داشته باشید.');
+                setCatalogChecked(id, false);
+                return;
+            }
+            var src = catalogRow(id);
+            if (!src) return;
+            pinnedRoot.appendChild(makePinRow({
+                id: id,
+                label: src.getAttribute('data-default-label') || id,
+                mark: src.getAttribute('data-mark') || '•',
+                tone: src.getAttribute('data-tone') || 'slate'
+            }));
+            setCatalogChecked(id, true);
+            syncCount();
+        }
+
+        function removePin(id) {
+            if (!pinnedRoot || !id) return;
+            var row = pinnedRoot.querySelector('[data-sc-pin-row][data-sc-id="' + cssEscape(id) + '"]');
+            if (row) row.parentNode.removeChild(row);
+            setCatalogChecked(id, false);
+            syncCount();
+        }
+
+        function movePin(id, dir) {
+            if (!pinnedRoot || !id) return;
+            var row = pinnedRoot.querySelector('[data-sc-pin-row][data-sc-id="' + cssEscape(id) + '"]');
+            if (!row) return;
+            if (dir < 0 && row.previousElementSibling) {
+                pinnedRoot.insertBefore(row, row.previousElementSibling);
+            } else if (dir > 0 && row.nextElementSibling) {
+                pinnedRoot.insertBefore(row.nextElementSibling, row);
+            }
+        }
+
+        function applyEnabled(on) {
+            if (dock) {
+                dock.hidden = !on;
+                dock.classList.toggle('is-off', !on);
+                dock.setAttribute('data-enabled', on ? '1' : '0');
+            }
+            if (mobileStrip) {
+                mobileStrip.hidden = !on;
+                mobileStrip.classList.toggle('is-off', !on);
+            }
+            if (toggle) toggle.checked = !!on;
+            if (!on && editor && !editor.hidden) closeEditor();
+        }
+
+        function saveEnabled(on) {
+            if (!saveUrl) return;
+            fetch(saveUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ enabled: !!on }),
+                credentials: 'same-origin',
+            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (res) {
+                  if (!res.ok || !(res.j && res.j.ok)) {
+                      applyEnabled(!on);
+                      alert((res.j && res.j.message) || 'ذخیره وضعیت میانبر ناموفق بود.');
+                  }
+              })
+              .catch(function () {
+                  applyEnabled(!on);
+                  alert('خطا در ذخیره وضعیت میانبر.');
+              });
+        }
+
+        if (toggle) {
+            toggle.addEventListener('change', function () {
+                var on = !!toggle.checked;
+                applyEnabled(on);
+                saveEnabled(on);
+            });
+        }
+
+        if (!editor || !catalogRoot) return;
+
+        function openEditor() {
+            if (toggle && !toggle.checked) {
+                applyEnabled(true);
+                saveEnabled(true);
+            }
+            editor.hidden = false;
+            document.body.style.overflow = 'hidden';
+            syncCount();
+        }
+        function closeEditor() {
+            editor.hidden = true;
+            if (!document.getElementById('staff-drawer') || document.getElementById('staff-drawer').hidden) {
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.querySelectorAll('[data-sc-open-editor]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                openEditor();
+            });
+        });
+        editor.querySelectorAll('[data-sc-close-editor]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                closeEditor();
+            });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !editor.hidden) closeEditor();
+        });
+
+        catalogRoot.addEventListener('change', function (e) {
+            var cb = e.target.closest('[data-sc-pin]');
+            if (!cb) return;
+            var id = cb.value || cb.getAttribute('data-sc-id') || '';
+            if (cb.checked) addPin(id);
+            else removePin(id);
+        });
+
+        if (pinnedRoot) {
+            pinnedRoot.addEventListener('click', function (e) {
+                var moveBtn = e.target.closest('[data-sc-move]');
+                var removeBtn = e.target.closest('[data-sc-remove]');
+                var row = e.target.closest('[data-sc-pin-row]');
+                if (!row) return;
+                var id = row.getAttribute('data-sc-id') || '';
+                if (moveBtn) {
+                    e.preventDefault();
+                    movePin(id, parseInt(moveBtn.getAttribute('data-sc-move') || '0', 10) || 0);
+                    return;
+                }
+                if (removeBtn) {
+                    e.preventDefault();
+                    removePin(id);
+                }
+            });
+        }
+
+        if (filterInput) {
+            filterInput.addEventListener('input', function () {
+                var q = (filterInput.value || '').trim().toLowerCase();
+                catalogRoot.querySelectorAll('[data-sc-row]').forEach(function (row) {
+                    var label = (row.getAttribute('data-menu-label') || '').toLowerCase();
+                    row.style.display = (!q || label.indexOf(q) !== -1) ? '' : 'none';
+                });
+            });
+        }
+
+        var resetBtn = editor.querySelector('[data-sc-reset]');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+                if (!confirm('میانبرها به پیش‌فرض نقش شما برگردد؟')) return;
+                saveShortcuts(null, true, true);
+            });
+        }
+
+        var saveBtn = editor.querySelector('[data-sc-save]');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function () {
+                saveShortcuts(selectedItems(), true, false);
+            });
+        }
+
+        function saveShortcuts(ids, reload, reset) {
+            if (!saveUrl) return;
+            saveBtn && (saveBtn.disabled = true);
+            fetch(saveUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify(reset ? { reset: true } : { shortcuts: ids }),
+                credentials: 'same-origin',
+            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (res) {
+                  if (!res.ok || !(res.j && res.j.ok)) {
+                      alert((res.j && res.j.message) || 'ذخیره میانبر ناموفق بود.');
+                      return;
+                  }
+                  if (reload) window.location.reload();
+                  else closeEditor();
+              })
+              .catch(function () { alert('خطا در ذخیره میانبرها.'); })
+              .finally(function () { saveBtn && (saveBtn.disabled = false); });
+        }
+
+        catalogRoot.querySelectorAll('[data-sc-row]').forEach(syncRowState);
+        syncCount();
+    }
+
     /* =========================================================
      * Boot
      * ========================================================= */
@@ -1174,6 +1478,7 @@
         initAppModals();
         initReceptionWizard();
         initStaffShell();
+        initStaffShortcutDock();
         initStaffLoginDeviceHint();
         initLookupEditors();
     });
