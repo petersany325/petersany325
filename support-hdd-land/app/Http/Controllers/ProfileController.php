@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -12,44 +13,25 @@ class ProfileController extends Controller
 {
     public function edit()
     {
-        $user = Auth::user();
-
-        return view('profile.edit', [
-            'user' => $user,
-            'needsPasswordCreate' => $user->needsInitialPassword(),
-        ]);
+        return view('profile.edit', ['user' => Auth::user()]);
     }
 
     public function updatePassword(Request $request)
     {
         $user = Auth::user();
-        $needsCreate = $user->needsInitialPassword();
 
-        if ($needsCreate) {
-            $data = $request->validate([
-                'password' => ['required', 'string', 'min:6', 'confirmed'],
-            ]);
-        } else {
-            $data = $request->validate([
-                'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:6', 'confirmed'],
-            ]);
-
-            if (! Hash::check($data['current_password'], $user->password)) {
-                return back()->withErrors(['current_password' => 'رمز فعلی اشتباه است.']);
-            }
-        }
-
-        $user->update([
-            'password' => $data['password'],
-            'can_login_password' => true,
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 
-        $message = $needsCreate
-            ? 'رمز عبور با موفقیت ایجاد شد. از این پس می‌توانید با رمز هم وارد شوید.'
-            : 'رمز عبور با موفقیت تغییر کرد.';
+        if (! Hash::check($data['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'رمز فعلی اشتباه است.']);
+        }
 
-        return back()->with('success', $message);
+        $user->update(['password' => $data['password']]);
+
+        return back()->with('success', 'رمز عبور با موفقیت تغییر کرد.');
     }
 
     public function updateProfile(Request $request)
@@ -78,13 +60,16 @@ class ProfileController extends Controller
             'shortcuts' => ['nullable', 'array', 'max:'.\App\Support\StaffShortcutDock::MAX],
             'shortcuts.*' => ['nullable'],
             'enabled' => ['nullable', 'boolean'],
+            'reset' => ['nullable', 'boolean'],
         ]);
 
         $payload = [];
         if (array_key_exists('enabled', $data)) {
             $payload['ui_shortcuts_enabled'] = (bool) $data['enabled'];
         }
-        if (array_key_exists('shortcuts', $data)) {
+        if (! empty($data['reset'])) {
+            $payload['ui_shortcuts'] = null;
+        } elseif (array_key_exists('shortcuts', $data)) {
             $payload['ui_shortcuts'] = \App\Support\StaffShortcutDock::sanitizeIds($user, $data['shortcuts'] ?? []);
         }
         if ($payload !== []) {
@@ -97,7 +82,7 @@ class ProfileController extends Controller
                 'ok' => true,
                 'enabled' => $fresh->ui_shortcuts_enabled !== false,
                 'shortcuts' => \App\Support\StaffShortcutDock::forUser($fresh),
-                'message' => array_key_exists('enabled', $data) && ! array_key_exists('shortcuts', $data)
+                'message' => array_key_exists('enabled', $data) && ! array_key_exists('shortcuts', $data) && empty($data['reset'])
                     ? (((bool) ($data['enabled'] ?? true)) ? 'میانبر روشن شد.' : 'میانبر خاموش شد.')
                     : 'میانبرها ذخیره شد.',
             ]);

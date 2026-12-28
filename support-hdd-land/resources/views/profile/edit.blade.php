@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'پروفایل | '.shop_name())
+@section('title', 'پروفایل | سرزمین هارد')
 @section('page_title', 'تنظیمات کاربری')
 @section('window_title', 'پروفایل')
 
@@ -19,54 +19,30 @@
     </div>
 
     <div class="panel">
-        @if($needsPasswordCreate)
-            <h2>ایجاد رمز عبور</h2>
-            <p class="muted" style="margin-top:0;">
-                هنوز رمزی برای ورود ندارید (ورود قبلی با پیامک بوده).
-                لطفاً رمز عبور خود را ایجاد کنید.
-            </p>
-            <form method="POST" action="{{ route('profile.password') }}">
-                @csrf
-                <div class="form-grid" style="grid-template-columns:1fr;">
-                    <div>
-                        <label>رمز جدید</label>
-                        <input type="password" name="password" required minlength="6" autocomplete="new-password">
-                    </div>
-                    <div>
-                        <label>تکرار رمز جدید</label>
-                        <input type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
-                    </div>
+        <h2>تغییر رمز عبور</h2>
+        <p class="muted" style="margin-top:0;">
+            برای تغییر رمز، ابتدا رمز فعلی و سپس رمز جدید را وارد کنید.
+        </p>
+        <form method="POST" action="{{ route('profile.password') }}">
+            @csrf
+            <div class="form-grid" style="grid-template-columns:1fr;">
+                <div>
+                    <label>رمز فعلی</label>
+                    <input type="password" name="current_password" required autocomplete="current-password">
                 </div>
-                <div class="actions">
-                    <button class="btn btn-primary" type="submit">ایجاد رمز</button>
+                <div>
+                    <label>رمز جدید</label>
+                    <input type="password" name="password" required minlength="6" autocomplete="new-password">
                 </div>
-            </form>
-        @else
-            <h2>تغییر رمز عبور</h2>
-            <p class="muted" style="margin-top:0;">
-                برای تغییر رمز، ابتدا رمز فعلی و سپس رمز جدید را وارد کنید.
-            </p>
-            <form method="POST" action="{{ route('profile.password') }}">
-                @csrf
-                <div class="form-grid" style="grid-template-columns:1fr;">
-                    <div>
-                        <label>رمز فعلی</label>
-                        <input type="password" name="current_password" required autocomplete="current-password">
-                    </div>
-                    <div>
-                        <label>رمز جدید</label>
-                        <input type="password" name="password" required minlength="6" autocomplete="new-password">
-                    </div>
-                    <div>
-                        <label>تکرار رمز جدید</label>
-                        <input type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
-                    </div>
+                <div>
+                    <label>تکرار رمز جدید</label>
+                    <input type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
                 </div>
-                <div class="actions">
-                    <button class="btn btn-primary" type="submit">تغییر رمز</button>
-                </div>
-            </form>
-        @endif
+            </div>
+            <div class="actions">
+                <button class="btn btn-primary" type="submit">تغییر رمز</button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

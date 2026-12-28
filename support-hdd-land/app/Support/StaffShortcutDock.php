@@ -15,7 +15,7 @@ class StaffShortcutDock
     /**
      * Flat catalog of menu items the user may pin.
      *
-     * @return list<array{id:string,label:string,route:string,mark:string,hint:string,group:string,tone:string}>
+     * @return list<array{id:string,label:string,route:string,params:array<string,mixed>,mark:string,hint:string,group:string,tone:string}>
      */
     public static function catalog(User $user): array
     {
@@ -29,12 +29,15 @@ class StaffShortcutDock
             $children = is_array($group['children'] ?? null) ? $group['children'] : [];
             if ($children === []) {
                 $route = (string) ($group['route'] ?? '');
-                if ($route !== '' && Route::has($route) && empty($seen[$route])) {
-                    $seen[$route] = true;
+                $params = self::normalizeParams($group['params'] ?? []);
+                $id = self::catalogId($route, $params);
+                if ($route !== '' && Route::has($route) && empty($seen[$id])) {
+                    $seen[$id] = true;
                     $out[] = [
-                        'id' => $route,
+                        'id' => $id,
                         'label' => $groupLabel,
                         'route' => $route,
+                        'params' => $params,
                         'mark' => (string) ($group['mark'] ?? '•'),
                         'hint' => (string) ($group['hint'] ?? ''),
                         'group' => $groupLabel,
@@ -46,18 +49,21 @@ class StaffShortcutDock
 
             foreach ($children as $child) {
                 $route = (string) ($child['route'] ?? '');
-                if ($route === '' || ! Route::has($route) || ! empty($seen[$route])) {
+                $params = self::normalizeParams($child['params'] ?? []);
+                $id = self::catalogId($route, $params);
+                if ($route === '' || ! Route::has($route) || ! empty($seen[$id])) {
                     continue;
                 }
                 $perm = $child['permission'] ?? null;
                 if (is_string($perm) && $perm !== '' && ! self::childAllowed($user, $perm)) {
                     continue;
                 }
-                $seen[$route] = true;
+                $seen[$id] = true;
                 $out[] = [
-                    'id' => $route,
+                    'id' => $id,
                     'label' => (string) ($child['label'] ?? $route),
                     'route' => $route,
+                    'params' => $params,
                     'mark' => (string) ($child['mark'] ?? ($group['mark'] ?? '•')),
                     'hint' => (string) ($child['hint'] ?? ''),
                     'group' => $groupLabel,
@@ -70,7 +76,7 @@ class StaffShortcutDock
     }
 
     /**
-     * @return list<array{id:string,label:string,default_label:string,route:string,mark:string,hint:string,group:string,tone:string,url:string,active:bool}>
+     * @return list<array{id:string,label:string,default_label:string,route:string,params:array<string,mixed>,mark:string,hint:string,group:string,tone:string,url:string,active:bool}>
      */
     public static function forUser(User $user): array
     {
@@ -84,12 +90,13 @@ class StaffShortcutDock
                 continue;
             }
             $route = $row['route'];
+            $params = is_array($row['params'] ?? null) ? $row['params'] : [];
             $label = $entry['label'] !== '' ? $entry['label'] : $row['label'];
             $items[] = array_merge($row, [
                 'label' => $label,
                 'default_label' => $row['label'],
-                'url' => route($route),
-                'active' => request()->routeIs($route),
+                'url' => route($route, $params),
+                'active' => self::isActive($route, $params),
             ]);
             if (count($items) >= self::MAX) {
                 break;
@@ -142,7 +149,6 @@ class StaffShortcutDock
     {
         $preferred = match ($user->role) {
             'technician' => [
-                'attendance.index',
                 'handoffs.index',
                 'receptions.search',
                 'receptions.create',
@@ -150,7 +156,6 @@ class StaffShortcutDock
                 'daily-logs.index',
             ],
             'receptionist' => [
-                'attendance.index',
                 'receptions.create',
                 'receptions.search',
                 'receptions.index',
@@ -158,12 +163,10 @@ class StaffShortcutDock
                 'customers.index',
             ],
             'intern' => [
-                'attendance.index',
                 'daily-logs.index',
                 'dashboard',
             ],
             default => [
-                'attendance.index',
                 'dashboard',
                 'receptions.search',
                 'handoffs.index',
@@ -197,37 +200,96 @@ class StaffShortcutDock
     private static function resolveItems(User $user, array $catalogIds): array
     {
         $saved = $user->ui_shortcuts;
-        if (is_array($saved) && $saved !== []) {
-            $allowed = array_fill_keys($catalogIds, true);
-            $out = [];
-            $seen = [];
-            foreach ($saved as $raw) {
-                $id = '';
-                $label = '';
-                if (is_array($raw)) {
-                    $id = trim((string) ($raw['id'] ?? ''));
-                    $label = trim((string) ($raw['label'] ?? ''));
-                } else {
-                    $id = trim((string) $raw);
-                }
-                if ($id === '' || empty($allowed[$id]) || isset($seen[$id])) {
-                    continue;
-                }
-                $seen[$id] = true;
-                $out[] = ['id' => $id, 'label' => mb_substr($label, 0, 40)];
-                if (count($out) >= self::MAX) {
-                    break;
-                }
+        if ($saved === null) {
+            return array_map(
+                fn (string $id) => ['id' => $id, 'label' => ''],
+                self::defaultsFor($user)
+            );
+        }
+
+        if (! is_array($saved)) {
+            return array_map(
+                fn (string $id) => ['id' => $id, 'label' => ''],
+                self::defaultsFor($user)
+            );
+        }
+
+        $allowed = array_fill_keys($catalogIds, true);
+        $out = [];
+        $seen = [];
+        foreach ($saved as $raw) {
+            $id = '';
+            $label = '';
+            if (is_array($raw)) {
+                $id = trim((string) ($raw['id'] ?? ''));
+                $label = trim((string) ($raw['label'] ?? ''));
+            } else {
+                $id = trim((string) $raw);
             }
-            if ($out !== []) {
-                return $out;
+            if ($id === '' || empty($allowed[$id]) || isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            $out[] = ['id' => $id, 'label' => mb_substr($label, 0, 40)];
+            if (count($out) >= self::MAX) {
+                break;
             }
         }
 
-        return array_map(
-            fn (string $id) => ['id' => $id, 'label' => ''],
-            self::defaultsFor($user)
-        );
+        return $out;
+    }
+
+    /**
+     * @param  mixed  $params
+     * @return array<string, mixed>
+     */
+    private static function normalizeParams(mixed $params): array
+    {
+        if (! is_array($params) || $params === []) {
+            return [];
+        }
+        $clean = [];
+        foreach ($params as $key => $value) {
+            if (! is_string($key) || $key === '' || is_array($value) || is_object($value)) {
+                continue;
+            }
+            $clean[$key] = $value;
+        }
+        ksort($clean);
+
+        return $clean;
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    public static function catalogId(string $route, array $params = []): string
+    {
+        if ($route === '') {
+            return '';
+        }
+        if ($params === []) {
+            return $route;
+        }
+
+        return $route.'?'.http_build_query($params);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private static function isActive(string $route, array $params): bool
+    {
+        if (! request()->routeIs($route)) {
+            return false;
+        }
+        foreach ($params as $key => $value) {
+            if ((string) request()->query($key) !== (string) $value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function childAllowed(User $user, string $permissionExpr): bool

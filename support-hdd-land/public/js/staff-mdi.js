@@ -2,7 +2,8 @@
     'use strict';
 
     var MAX_TABS = 12;
-    var STORE_KEY = 'staff_mdi_tabs_v1';
+    var STORE_PREFIX = 'staff_mdi_tabs_v1:';
+    var LEGACY_STORE_KEY = 'staff_mdi_tabs_v1';
 
     function inFrame() {
         try { return window !== window.top; } catch (e) { return true; }
@@ -10,6 +11,14 @@
 
     function isDesktop() {
         return document.documentElement.getAttribute('data-ui-mode') === 'desktop';
+    }
+
+    function userId() {
+        return document.documentElement.getAttribute('data-user-id') || '';
+    }
+
+    function storeKey() {
+        return STORE_PREFIX + (userId() || 'anon');
     }
 
     function sameOrigin(url) {
@@ -58,6 +67,13 @@
         );
     }
 
+    function clearStoredTabs() {
+        try {
+            sessionStorage.removeItem(storeKey());
+            sessionStorage.removeItem(LEGACY_STORE_KEY);
+        } catch (e) {}
+    }
+
     if (inFrame()) {
         document.addEventListener('click', function (e) {
             var a = e.target.closest('a[href]');
@@ -97,17 +113,26 @@
             for (var i = 0; i < tabs.length; i++) {
                 if (tabs[i].id === activeId) active = tabs[i];
             }
-            sessionStorage.setItem(STORE_KEY, JSON.stringify({
+            sessionStorage.setItem(storeKey(), JSON.stringify({
+                userId: userId(),
+                homeUrl: normalizeUrl(location.href),
                 tabs: tabs.map(function (t) { return { url: t.url, title: t.title, home: !!t.home }; }),
                 activeUrl: active ? active.url : null
             }));
+            sessionStorage.removeItem(LEGACY_STORE_KEY);
         } catch (e) {}
     }
 
     function readStore() {
         try {
-            var raw = sessionStorage.getItem(STORE_KEY);
-            return raw ? JSON.parse(raw) : null;
+            var raw = sessionStorage.getItem(storeKey());
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            if (!parsed || (parsed.userId && userId() && String(parsed.userId) !== String(userId()))) {
+                clearStoredTabs();
+                return null;
+            }
+            return parsed;
         } catch (e) {
             return null;
         }
@@ -165,8 +190,7 @@
         renderTabs();
         persist();
         var cap = document.querySelector('.page-caption');
-        if (cap && !showingHome) cap.textContent = tab.title;
-        if (cap && showingHome) cap.textContent = tab.title;
+        if (cap) cap.textContent = tab.title;
     }
 
     function makeFrame(tab) {
@@ -234,6 +258,11 @@
         return tab;
     }
 
+    function fallbackUrl() {
+        var dash = document.querySelector('a.win-menu-btn.link[href], a.win-popup-item[href]');
+        return dash ? dash.href : (location.origin + '/dashboard');
+    }
+
     function closeTab(id) {
         var idx = -1;
         for (var i = 0; i < tabs.length; i++) {
@@ -242,16 +271,25 @@
         if (idx < 0) return;
         var tab = tabs[idx];
         if (tabs.length === 1) {
-            var dash = document.querySelector('a.win-menu-btn.link[href], a.win-popup-item[href]');
-            var fallback = dash ? dash.href : (location.origin + '/');
-            if (normalizeUrl(fallback) === normalizeUrl(tab.url)) return;
-            location.href = fallback;
+            var fallback = fallbackUrl();
+            clearStoredTabs();
+            if (normalizeUrl(fallback) !== normalizeUrl(location.href) && normalizeUrl(fallback) !== normalizeUrl(tab.url)) {
+                location.href = fallback;
+                return;
+            }
+            if (tab.frame && tab.frame.parentNode) tab.frame.parentNode.removeChild(tab.frame);
+            tabs = [];
+            activeId = null;
+            home.hidden = false;
+            stage.hidden = true;
+            workspace.classList.remove('mdi-on', 'is-iframe');
+            renderTabs();
             return;
         }
         if (tab.frame && tab.frame.parentNode) tab.frame.parentNode.removeChild(tab.frame);
         tabs.splice(idx, 1);
         if (tab.home) {
-            var nextHome = tabs[Math.max(0, idx - 1)] || tabs[0];
+            var nextHome = tabs[idx] || tabs[idx - 1] || tabs[0];
             persist();
             location.href = nextHome.url;
             return;
@@ -293,7 +331,9 @@
         renderTabs();
         showTab(homeTab.id);
 
-        if (stored && stored.activeUrl) {
+        // Reload of the same shell page may restore the last active tab.
+        // A real navigation to a new URL must keep that page visible.
+        if (stored && stored.activeUrl && stored.homeUrl && normalizeUrl(stored.homeUrl) === homeTab.url) {
             var restore = findByUrl(stored.activeUrl);
             if (restore) showTab(restore.id);
         }
@@ -330,6 +370,12 @@
             document.body.style.overflow = '';
         }
     }, true);
+
+    document.querySelectorAll('form.win-logout-form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            clearStoredTabs();
+        });
+    });
 
     window.addEventListener('message', function (e) {
         if (e.origin !== location.origin) return;

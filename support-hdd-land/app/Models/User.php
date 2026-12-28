@@ -65,31 +65,7 @@ class User extends Authenticatable
 
     public function homeRoute(): string
     {
-        if ($this->isIntern()) {
-            return \Illuminate\Support\Facades\Route::has('intern.portal') ? 'intern.portal' : 'profile.edit';
-        }
-
-        $candidates = [
-            'dashboard' => 'dashboard',
-            'receptions' => 'receptions.index',
-            'handoffs' => 'handoffs.index',
-            'partners' => 'partners.index',
-            'notifications' => 'notifications.index',
-            'daily_logs' => 'daily-logs.index',
-            'customers' => 'customers.index',
-            'profile' => 'profile.edit',
-        ];
-
-        foreach ($candidates as $permission => $route) {
-            if (! \Illuminate\Support\Facades\Route::has($route)) {
-                continue;
-            }
-            if ($this->canAccess($permission)) {
-                return $route;
-            }
-        }
-
-        return \Illuminate\Support\Facades\Route::has('profile.edit') ? 'profile.edit' : 'dashboard';
+        return $this->isIntern() ? 'intern.portal' : 'dashboard';
     }
 
     public function permissionList(): array
@@ -111,32 +87,7 @@ class User extends Authenticatable
             return true;
         }
 
-        $list = $this->permissionList();
-        if (in_array($permission, $list, true)) {
-            return true;
-        }
-
-        // دسترسی‌های جدید که قبلاً زیر والد بودند — کارمندان قدیمی قطع نشوند
-        $legacyParents = [
-            'portal.invites' => 'customers',
-            'device.blacklists' => 'customers',
-            'remote.preorders' => 'receptions',
-            'installments' => 'reports.accounting',
-            'payment.receipts' => 'reports.payments',
-            'licenses' => 'system.tools',
-        ];
-        $parent = $legacyParents[$permission] ?? null;
-
-        return $parent !== null && in_array($parent, $list, true);
-    }
-
-    /**
-     * OTP-only staff (no password login yet) must create a password first,
-     * without knowing the random hash stored at account creation.
-     */
-    public function needsInitialPassword(): bool
-    {
-        return ! $this->can_login_password;
+        return in_array($permission, $this->permissionList(), true);
     }
 
     public static function normalizePhone(?string $phone): ?string
