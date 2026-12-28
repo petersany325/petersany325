@@ -3,7 +3,21 @@
 <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'سرزمین هارد')</title>
+    @php
+        $docTitle = null;
+        try {
+            if (class_exists(\App\Support\SeoSettings::class) && \App\Support\SeoSettings::available()) {
+                $docTitle = \App\Support\SeoSettings::documentTitle(trim($__env->yieldContent('title')) ?: null);
+            }
+        } catch (\Throwable $e) {
+            $docTitle = null;
+        }
+        if (! is_string($docTitle) || trim($docTitle) === '') {
+            $docTitle = trim($__env->yieldContent('title')) ?: shop_name();
+        }
+    @endphp
+    <title>{{ $docTitle }}</title>
+    @includeIf('partials.seo-meta')
     <meta name="theme-color" content="#2b3340">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,18 +30,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=erp11">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=erp54">
     <script>
     (function () {
         try {
             var forced = localStorage.getItem('staff_ui_mode');
-            var mode = (forced === 'mobile' || forced === 'desktop')
-                ? forced
-                : (window.matchMedia('(max-width: 900px)').matches || (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1100)
-                    ? 'mobile' : 'desktop');
+            var narrow = false;
+            var coarse = false;
+            try {
+                narrow = window.matchMedia('(max-width: 900px)').matches || window.innerWidth <= 900;
+                coarse = window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1100;
+            } catch (e0) {
+                narrow = window.innerWidth <= 900;
+            }
+            // روی عرض موبایل، حالت «کامپیوتر» ذخیره‌شده را نادیده بگیر تا کارتابل موبایل دیده شود.
+            var mode;
+            if (narrow) {
+                mode = (forced === 'mobile') ? 'mobile' : 'mobile';
+                if (forced === 'desktop') {
+                    try { localStorage.setItem('staff_ui_mode', 'auto'); } catch (e1) {}
+                }
+            } else if (forced === 'mobile' || forced === 'desktop') {
+                mode = forced;
+            } else {
+                mode = (narrow || coarse) ? 'mobile' : 'desktop';
+            }
             document.documentElement.setAttribute('data-ui-mode', mode);
         } catch (e) {
-            document.documentElement.setAttribute('data-ui-mode', 'desktop');
+            document.documentElement.setAttribute('data-ui-mode', (window.innerWidth <= 900) ? 'mobile' : 'desktop');
+        }
+        try {
+            if (window !== window.top) {
+                document.documentElement.classList.add('in-frame');
+            }
+        } catch (e2) {
+            document.documentElement.classList.add('in-frame');
         }
     })();
     </script>
@@ -37,18 +74,23 @@
 @auth
 @php
     $menuGroups = \App\Support\NavMenu::forUser(auth()->user());
-    $mobileTabs = \App\Support\NavMenu::mobilePrimary(auth()->user());
+    $mobileTabs = \App\Support\NavMenu::mobilePrimary(auth()->user(), $menuGroups);
     $unreadNotes = auth()->user()->canAccess('notifications')
-        ? \App\Models\StaffNotification::query()->where('user_id', auth()->id())->whereNull('read_at')->count()
+        ? \Illuminate\Support\Facades\Cache::remember('unread_notes_'.auth()->id(), 20, function () {
+            return \App\Models\StaffNotification::query()
+                ->where('user_id', auth()->id())
+                ->whereNull('read_at')
+                ->count();
+        })
         : 0;
 @endphp
 <div class="app-shell">
     {{-- نوار عنوان ویندوز / موبایل --}}
     <div class="win-app-caption">
         <div class="win-app-caption-title">
-            <img class="brand-logo" src="{{ asset('images/logo-header.png') }}?v=hd1" alt="HDD LAND" width="120" height="28">
-            <span class="caption-full">سرزمین هارد — سیستم مدیریت تعمیرات</span>
-            <span class="caption-short">سرزمین هارد</span>
+            <img class="brand-logo" src="{{ shop_logo_url('header') }}" alt="{{ shop_name() }}" width="120" height="28">
+            <span class="caption-full">{{ shop_name() }} — {{ shop_tagline() }}</span>
+            <span class="caption-short">{{ shop_name() }}</span>
         </div>
         <div class="win-app-caption-user">
             <button type="button" class="win-caption-btn ui-mode-toggle" data-ui-mode-toggle title="تعویض نمای موبایل / کامپیوتر">⇄</button>
@@ -93,7 +135,7 @@
                                 @if($i > 0 && (($child['sep'] ?? false) || ($group['children'][$i-1]['sep_after'] ?? false)))
                                     <div class="win-popup-sep"></div>
                                 @endif
-                                <a href="{{ route($child['route']) }}"
+                                <a href="{{ route($child['route'], $child['params'] ?? []) }}"
                                    class="win-popup-item {{ \App\Support\NavMenu::isActive($child['match']) ? 'is-active' : '' }}"
                                    role="menuitem"
                                    data-menu-label="{{ $child['label'] }} {{ $group['label'] }}">
@@ -124,17 +166,57 @@
     </div>
 
     {{-- نوار ابزار --}}
+    @php
+        $dockEnabled = auth()->user()->ui_shortcuts_enabled !== false;
+        $dockStripItems = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+            ? \App\Support\StaffShortcutDock::forUser(auth()->user())
+            : [];
+        $dockSaveUrl = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+            ? route('profile.shortcuts')
+            : null;
+    @endphp
     <div class="app-toolbar">
         <div class="page-caption">@yield('page_title', 'میز کار')</div>
-        <div class="user-chip desktop-only">
-            <div class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</div>
-            <div>{{ auth()->user()->name }}</div>
+        <div class="app-toolbar-actions">
+            @if($dockSaveUrl)
+            <label class="sc-dock-switch" title="روشن/خاموش میانبر" data-sc-switch
+                   data-save-url="{{ $dockSaveUrl }}">
+                <span class="sc-dock-switch-txt">میانبر</span>
+                <input type="checkbox" data-sc-toggle {{ $dockEnabled ? 'checked' : '' }} aria-label="فعال‌سازی میانبر">
+                <span class="sc-dock-switch-ui" aria-hidden="true">
+                    <span class="sc-dock-switch-knob"></span>
+                    <span class="sc-dock-switch-on">ON</span>
+                    <span class="sc-dock-switch-off">OFF</span>
+                </span>
+            </label>
+            @endif
+            @if($dockSaveUrl)
+            <button type="button" class="btn btn-secondary sc-dock-menu-btn" data-sc-open-editor title="افزودن، حذف و ویرایش میانبر">میانبرها</button>
+            @endif
+            <button type="button" class="btn btn-ghost mobile-only staff-more-btn" data-staff-drawer-open>منوها</button>
         </div>
-        <button type="button" class="btn btn-ghost mobile-only staff-more-btn" data-staff-drawer-open>منوها</button>
     </div>
+    <div class="mdi-tabs desktop-only" data-mdi-tabs hidden aria-label="تب گزینه‌های باز"></div>
+    @if($dockSaveUrl)
+    <div class="sc-dock-mobile-strip mobile-only {{ $dockEnabled ? '' : 'is-off' }}" aria-label="میانبرها" data-sc-mobile-strip @if(! $dockEnabled) hidden @endif>
+        @foreach($dockStripItems as $item)
+            <a href="{{ $item['url'] }}"
+               class="sc-dock-btn tone-{{ $item['tone'] }} {{ !empty($item['active']) ? 'is-on' : '' }}"
+               title="{{ $item['label'] }}">
+                <span class="sc-dock-ico">{{ $item['mark'] }}</span>
+                <span class="sc-dock-lbl">{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+        <button type="button" class="sc-dock-btn sc-dock-edit" data-sc-open-editor title="ویرایش میانبر">
+            <span class="sc-dock-ico">＋</span>
+            <span class="sc-dock-lbl">میانبر</span>
+        </button>
+    </div>
+    @endif
 
-    <div class="app-workspace">
-        <div class="win-frame">
+    <div class="app-workspace" data-mdi-workspace>
+        <div class="win-frame" data-mdi-home>
+
             <div class="win-titlebar desktop-only">
                 <div>
                     @hasSection('window_title')
@@ -147,14 +229,22 @@
             </div>
             <div class="win-body">
                 @include('partials.flash')
+                @includeIf('partials.update-banner')
                 @yield('content')
             </div>
         </div>
+        <div class="mdi-stage" data-mdi-stage hidden></div>
     </div>
 
     <div class="app-statusbar desktop-only">
         <div>آماده · تشخیص خودکار موبایل/کامپیوتر</div>
-        <div>کاربر: {{ auth()->user()->name }} | سرزمین هارد</div>
+        <div>
+            کاربر: {{ auth()->user()->name }} | {{ shop_name() }}
+            @php $licBar = \App\Support\LicenseStatus::current(); @endphp
+            @if(!empty($licBar['enabled']))
+                <span style="margin-right:10px;opacity:.9;">· لایسنس: {{ $licBar['plan_text'] }}@if(!empty($licBar['expires_jalali'])) تا {{ $licBar['expires_jalali'] }}@elseif(!empty($licBar['lifetime'])) (مادام‌العمر)@endif</span>
+            @endif
+        </div>
     </div>
 
     {{-- تب‌بار موبایل --}}
@@ -171,6 +261,10 @@
             <small>بیشتر</small>
         </button>
     </nav>
+
+    @if($dockSaveUrl)
+        @include('partials.staff-shortcut-dock')
+    @endif
 
     {{-- کشوی همه منوها (موبایل) --}}
     <div class="staff-drawer" id="staff-drawer" hidden>
@@ -199,7 +293,7 @@
                         @if(count($group['children']) > 0)
                             <div class="staff-drawer-group-title">{{ $group['label'] }}</div>
                             @foreach($group['children'] as $child)
-                                <a href="{{ route($child['route']) }}"
+                                <a href="{{ route($child['route'], $child['params'] ?? []) }}"
                                    class="staff-drawer-item {{ \App\Support\NavMenu::isActive($child['match']) ? 'is-on' : '' }}"
                                    data-menu-label="{{ $child['label'] }} {{ $group['label'] }}">
                                     <span class="staff-drawer-ico">{{ $child['mark'] ?? '•' }}</span>
@@ -233,7 +327,8 @@
 @else
     @yield('content')
 @endauth
-<script src="{{ asset('js/app.js') }}?v=erp6"></script>
+<script src="{{ asset('js/app.js') }}?v=erp54"></script>
+<script src="{{ asset('js/staff-mdi.js') }}?v=1"></script>
 <script>
 (function () {
     var bar = document.getElementById('win-menubar');
