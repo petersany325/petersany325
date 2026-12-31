@@ -202,7 +202,16 @@
         frame.setAttribute('data-src', tab.url);
         frame.hidden = true;
         frame.addEventListener('load', function () {
+            var loaded = frame.getAttribute('src') || '';
+            if (!loaded || loaded === 'about:blank') return;
             try {
+                var href = '';
+                try {
+                    href = frame.contentWindow ? String(frame.contentWindow.location.href || '') : '';
+                } catch (e) {
+                    href = '';
+                }
+                if (!href || href.indexOf('about:') === 0) return;
                 var doc = frame.contentDocument;
                 if (!doc) return;
                 var cap = doc.querySelector('.page-caption, .win-titlebar > div');
@@ -218,9 +227,8 @@
                     renderTabs();
                     persist();
                 }
-                if (frame.contentWindow) {
-                    tab.url = normalizeUrl(frame.contentWindow.location.href);
-                }
+                tab.url = normalizeUrl(href);
+                frame.setAttribute('data-src', tab.url);
             } catch (e) {}
         });
         stage.appendChild(frame);

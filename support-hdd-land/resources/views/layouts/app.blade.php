@@ -294,7 +294,7 @@
     @yield('content')
 @endauth
 <script src="{{ asset('js/app.js') }}?v=erp7"></script>
-<script src="{{ asset('js/staff-mdi.js') }}?v=4"></script>
+<script src="{{ asset('js/staff-mdi.js') }}?v=5"></script>
 <script>
 (function () {
     var bar = document.getElementById('win-menubar');
