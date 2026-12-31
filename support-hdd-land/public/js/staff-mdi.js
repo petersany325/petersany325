@@ -187,6 +187,7 @@
         tabs.forEach(function (t) {
             if (t.frame) t.frame.hidden = t.id !== id;
         });
+        if (!showingHome) loadFrame(tab);
         renderTabs();
         persist();
         var cap = document.querySelector('.page-caption');
@@ -198,7 +199,7 @@
         frame.className = 'mdi-frame';
         frame.setAttribute('data-mdi-frame', tab.id);
         frame.setAttribute('title', tab.title);
-        frame.src = tab.url;
+        frame.setAttribute('data-src', tab.url);
         frame.hidden = true;
         frame.addEventListener('load', function () {
             try {
@@ -225,6 +226,13 @@
         stage.appendChild(frame);
         tab.frame = frame;
         return frame;
+    }
+
+    function loadFrame(tab) {
+        if (!tab || !tab.frame) return;
+        if (tab.frame.getAttribute('src')) return;
+        var src = tab.frame.getAttribute('data-src') || tab.url;
+        if (src) tab.frame.src = src;
     }
 
     function openTab(url, title, activate) {

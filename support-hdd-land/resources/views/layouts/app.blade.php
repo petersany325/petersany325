@@ -43,13 +43,15 @@
 <body>
 @auth
 @php
-    $menuGroups = \App\Support\NavMenu::forUser(auth()->user());
-    $mobileTabs = \App\Support\NavMenu::mobilePrimary(auth()->user());
-    $unreadNotes = auth()->user()->canAccess('notifications')
+    $mdiFrame = strtolower((string) request()->header('Sec-Fetch-Dest', '')) === 'iframe';
+    $menuGroups = $mdiFrame ? [] : \App\Support\NavMenu::forUser(auth()->user());
+    $mobileTabs = $mdiFrame ? [] : \App\Support\NavMenu::mobilePrimary(auth()->user());
+    $unreadNotes = (! $mdiFrame && auth()->user()->canAccess('notifications'))
         ? \App\Models\StaffNotification::query()->where('user_id', auth()->id())->whereNull('read_at')->count()
         : 0;
 @endphp
 <div class="app-shell">
+    @unless($mdiFrame)
     {{-- نوار عنوان ویندوز / موبایل --}}
     <div class="win-app-caption">
         <div class="win-app-caption-title">
@@ -129,17 +131,19 @@
             <input type="search" id="module-menu-search" placeholder="جستجوی منو..." autocomplete="off">
         </div>
     </div>
+    @endunless
 
     {{-- نوار ابزار --}}
     @php
         $dockEnabled = auth()->user()->ui_shortcuts_enabled !== false;
-        $dockStripItems = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+        $dockStripItems = (! $mdiFrame && \Illuminate\Support\Facades\Route::has('profile.shortcuts'))
             ? \App\Support\StaffShortcutDock::forUser(auth()->user())
             : [];
-        $dockSaveUrl = \Illuminate\Support\Facades\Route::has('profile.shortcuts')
+        $dockSaveUrl = (! $mdiFrame && \Illuminate\Support\Facades\Route::has('profile.shortcuts'))
             ? route('profile.shortcuts')
             : null;
     @endphp
+    @unless($mdiFrame)
     <div class="app-toolbar">
         <div class="page-caption">@yield('page_title', 'میز کار')</div>
         <div class="app-toolbar-actions">
@@ -180,6 +184,7 @@
         </button>
     </div>
     @endif
+    @endunless
 
     <div class="app-workspace" data-mdi-workspace>
         <div class="win-frame" data-mdi-home>
@@ -201,6 +206,7 @@
         <div class="mdi-stage" data-mdi-stage hidden></div>
     </div>
 
+    @unless($mdiFrame)
     <div class="app-statusbar desktop-only">
         <div>آماده · تشخیص خودکار موبایل/کامپیوتر</div>
         <div>کاربر: {{ auth()->user()->name }} | سرزمین هارد</div>
@@ -282,12 +288,13 @@
             </div>
         </aside>
     </div>
+    @endunless
 </div>
 @else
     @yield('content')
 @endauth
 <script src="{{ asset('js/app.js') }}?v=erp7"></script>
-<script src="{{ asset('js/staff-mdi.js') }}?v=3"></script>
+<script src="{{ asset('js/staff-mdi.js') }}?v=4"></script>
 <script>
 (function () {
     var bar = document.getElementById('win-menubar');
